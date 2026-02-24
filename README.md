@@ -21,7 +21,13 @@
 ```bash
 cd recruitment_tool
 python3 -m pip install -r requirements.txt
+
+# 環境変数ファイルを作成（本番実行時のみ）
+cp .env.example .env
+# .env を編集して実際のAPIキーを設定
 ```
+
+> **注意**: `.env` ファイルには実際のAPIキーを記載しますが、絶対にGitにコミットしないでください。`.gitignore` で除外済みです。
 
 ## 実行方法
 
@@ -76,6 +82,8 @@ recruitment_tool/
 ├── test_data.py       # テスト用候補者データ（4パターン）
 ├── run_test.py        # テスト実行スクリプト
 ├── requirements.txt   # 依存パッケージ
+├── .env.example       # 環境変数テンプレート
+├── .gitignore         # Git除外設定
 └── README.md          # このファイル
 ```
 
@@ -103,6 +111,44 @@ recruitment_tool/
 ### 生成ファイル
 - 生成されたPDFファイル（`*.pdf`）は `.gitignore` で除外されています
 - 本番データを含むPDFをGitにコミットしないでください
+
+## リリースタグ
+
+| タグ | 説明 |
+|------|------|
+| `v0.1.0-poc` | PoC完成版（モックモード＋PDF出力検証済み） |
+
+PoC固定版を取得する場合：
+```bash
+git checkout v0.1.0-poc
+```
+
+## 開発ワークフロー
+
+### 推奨運用
+
+- `main` ブランチへの直接コミットは避けてください
+- 新機能・修正は `feature/xxx` ブランチで作業し、プルリクエスト経由でマージしてください
+
+```bash
+# 新機能開発の開始
+git checkout main
+git pull origin main
+git checkout -b feature/your-feature-name
+
+# 作業後
+git add .
+git commit -m "feat: add your feature"
+git push origin feature/your-feature-name
+# → GitHub でプルリクエストを作成
+```
+
+### コミットメッセージ規約
+
+- `feat:` - 新機能
+- `fix:` - バグ修正
+- `chore:` - 設定・ドキュメント等
+- `refactor:` - リファクタリング
 
 ## ライセンス
 

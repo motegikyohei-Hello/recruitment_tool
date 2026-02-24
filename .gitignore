@@ -13,6 +13,7 @@ env/
 # Environment variables / Secrets
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 credentials.json
