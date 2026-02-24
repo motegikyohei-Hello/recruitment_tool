@@ -1,0 +1,8 @@
+# PDF読み込み
+PyMuPDF>=1.23.0
+
+# Claude API
+anthropic>=0.39.0
+
+# PDF生成
+reportlab>=4.0.0
