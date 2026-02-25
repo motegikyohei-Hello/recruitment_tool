@@ -53,9 +53,9 @@ def run_single_test(pattern: str, verbose: bool = True, mock: bool = False) -> b
             print(format_analysis_for_display(result))
             print()
 
-        # PDF生成
+        # PDF生成（履歴書原文を3枚目に追加）
         output_path = get_output_path(None, candidate['name'])
-        generate_pdf(result, output_path)
+        generate_pdf(result, output_path, resume_text=candidate['data'])
         print(f"PDF出力: {output_path}")
 
         # スコア確認
@@ -90,7 +90,7 @@ def run_all_tests(verbose: bool = False, mock: bool = False) -> dict:
     """
     results = {}
 
-    for pattern in ['A', 'B', 'C', 'D']:
+    for pattern in ['A', 'B', 'C', 'D', 'E']:
         success = run_single_test(pattern, verbose, mock)
         results[pattern] = success
         print()
@@ -118,9 +118,9 @@ def main():
     parser = argparse.ArgumentParser(description='採用支援ツールのテスト実行')
     parser.add_argument(
         '--pattern', '-p',
-        choices=['A', 'B', 'C', 'D', 'all'],
+        choices=['A', 'B', 'C', 'D', 'E', 'all'],
         default='A',
-        help='テストパターン（A/B/C/D/all）'
+        help='テストパターン（A/B/C/D/E/all）'
     )
     parser.add_argument(
         '--verbose', '-v',

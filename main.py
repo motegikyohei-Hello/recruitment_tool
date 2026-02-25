@@ -167,18 +167,19 @@ def main() -> int:
     # 4. PDF生成
     print("[3/4] PDFを生成中...")
 
-    # 候補者名の取得
+    # 候補者名と推薦優先度の取得
     candidate_name = analysis_result.get('candidate', {}).get('name', None)
+    rank = analysis_result.get('interviewer_memo', {}).get('recommendation_priority', None)
 
     # 出力パスの決定
     if args.output:
         output_path = args.output
     else:
         input_path = args.resume or args.jd or None
-        output_path = get_output_path(input_path, candidate_name)
+        output_path = get_output_path(input_path, candidate_name, rank)
 
     try:
-        generated_path = generate_pdf(analysis_result, output_path)
+        generated_path = generate_pdf(analysis_result, output_path, resume_text=resume_text)
         print(f"  ✓ PDF生成完了")
     except Exception as e:
         print(f"エラー: PDF生成に失敗しました")
