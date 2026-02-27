@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - 採用支援ツール</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>分析結果</h1>
+            <p class="subtitle">候補者分析レポート</p>
+        </header>
+
+        <!-- サマリーカード -->
+        <div class="summary-card">
+            <div class="summary-main">
+                <div class="candidate-info">
+                    <h2>{{ candidate.name | default('不明') }}</h2>
+                    <p>{{ candidate.current_company | default('') }} {{ candidate.current_position | default('') }}</p>
+                </div>
+                <div class="score-display">
+                    <span class="score-value {% if scoring.total_score >= 70 %}score-high{% elif scoring.total_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+                        {{ scoring.total_score | default(0) }}
+                    </span>
+                    <span class="score-label">点 / 100点</span>
+                </div>
+            </div>
+            <div class="priority-badge priority-{{ priority }}">
+                {{ priority }}: {{ priority_label }}
+            </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="action-buttons">
+            {% if has_pdf %}
+            <a href="/download/{{ session_id }}" class="btn btn-primary">
+                PDFをダウンロード
+            </a>
+            {% endif %}
+            <a href="/" class="btn btn-secondary">
+                もう一度分析する
+            </a>
+        </div>
+
+        <!-- 詳細セクション -->
+        <div class="result-sections">
+            <!-- スコア内訳 -->
+            <section class="result-section">
+                <h3>スコア内訳</h3>
+                <div class="score-breakdown">
+                    <div class="score-item">
+                        <span class="score-item-label">MUST要件</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ (scoring.must_score / 60 * 100) | default(0) }}%"></div>
+                        </div>
+                        <span class="score-item-value">{{ scoring.must_score | default(0) }} / 60点</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-item-label">WANT要件</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ (scoring.want_score / 30 * 100) | default(0) }}%"></div>
+                        </div>
+                        <span class="score-item-value">{{ scoring.want_score | default(0) }} / 30点</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-item-label">ポテンシャル</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ (scoring.potential_score / 10 * 100) | default(0) }}%"></div>
+                        </div>
+                        <span class="score-item-value">{{ scoring.potential_score | default(0) }} / 10点</span>
+                    </div>
+                </div>
+                <p class="score-summary">{{ scoring.score_summary | default('') }}</p>
+            </section>
+
+            <!-- MUST要件評価 -->
+            <section class="result-section">
+                <h3>MUST要件の評価</h3>
+                <div class="evaluation-table">
+                    {% for item in scoring.must_evaluation %}
+                    <div class="evaluation-row">
+                        <div class="evaluation-requirement">{{ item.requirement }}</div>
+                        <div class="evaluation-status status-{{ item.status }}">
+                            {% if item.status == 'clear' %}
+                            クリア
+                            {% elif item.status == 'not_met' %}
+                            未充足
+                            {% elif item.status == 'needs_confirmation' %}
+                            要確認
+                            {% else %}
+                            {{ item.status }}
+                            {% endif %}
+                        </div>
+                        <div class="evaluation-reason">{{ item.reason }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- WANT要件評価 -->
+            <section class="result-section">
+                <h3>WANT要件の評価</h3>
+                <div class="evaluation-table">
+                    {% for item in scoring.want_evaluation %}
+                    <div class="evaluation-row">
+                        <div class="evaluation-requirement">{{ item.requirement }}</div>
+                        <div class="evaluation-status status-{{ item.status }}">
+                            {% if item.status == 'clear' %}
+                            クリア
+                            {% elif item.status == 'not_met' %}
+                            未充足
+                            {% elif item.status == 'needs_confirmation' %}
+                            要確認
+                            {% else %}
+                            {{ item.status }}
+                            {% endif %}
+                        </div>
+                        <div class="evaluation-reason">{{ item.reason }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- 面接官メモ -->
+            <section class="result-section">
+                <h3>面接官メモ</h3>
+
+                <div class="memo-subsection">
+                    <h4>推薦理由</h4>
+                    <p>{{ interviewer_memo.recommendation_reason | default('') }}</p>
+                </div>
+
+                <div class="memo-subsection">
+                    <h4>推定転職動機</h4>
+                    <p>{{ interviewer_memo.estimated_transfer_motivation | default('') }}</p>
+                </div>
+
+                <div class="memo-subsection">
+                    <h4>確認すべき懸念点</h4>
+                    <ul class="concern-list">
+                        {% for concern in interviewer_memo.priority_concerns %}
+                        <li>
+                            <span class="concern-priority">優先度{{ concern.priority }}</span>
+                            <span class="concern-text">{{ concern.concern }}</span>
+                            <span class="concern-method">確認方法: {{ concern.verification_method }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="memo-subsection">
+                    <h4>重点評価ポイント</h4>
+                    <ul class="key-points-list">
+                        {% for point in interviewer_memo.key_evaluation_points %}
+                        <li>{{ point }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+
+            <!-- カジュアル面談用質問 -->
+            <section class="result-section">
+                <h3>カジュアル面談用質問</h3>
+                <div class="questions-list">
+                    {% for q in questions.casual_interview_questions %}
+                    <div class="question-item">
+                        <div class="question-text">Q{{ loop.index }}. {{ q.question }}</div>
+                        <div class="question-intent">意図: {{ q.intent }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- 正式面接用質問 -->
+            <section class="result-section">
+                <h3>正式面接用質問</h3>
+                <div class="questions-list">
+                    {% for q in questions.formal_interview_questions %}
+                    <div class="question-item">
+                        <div class="question-category">
+                            {% if q.category == 'skill_confirmation' %}
+                            【スキル確認】
+                            {% elif q.category == 'concern_check' %}
+                            【懸念点確認】
+                            {% elif q.category == 'culture_fit' %}
+                            【カルチャーフィット】
+                            {% else %}
+                            【{{ q.category }}】
+                            {% endif %}
+                        </div>
+                        <div class="question-text">Q{{ loop.index }}. {{ q.question }}</div>
+                        <div class="question-intent">確認ポイント: {{ q.check_point }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- 下部アクションボタン -->
+        <div class="action-buttons bottom-actions">
+            {% if has_pdf %}
+            <a href="/download/{{ session_id }}" class="btn btn-primary">
+                PDFをダウンロード
+            </a>
+            {% endif %}
+            <a href="/" class="btn btn-secondary">
+                もう一度分析する
+            </a>
+        </div>
+
+        <footer class="footer">
+            <p>採用支援ツール v1.0.0 | ローカル実行専用</p>
+        </footer>
+    </div>
+</body>
+</html>

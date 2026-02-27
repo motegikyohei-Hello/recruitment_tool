@@ -22,6 +22,12 @@ credentials.json
 *.pdf
 *.log
 
+# Webアプリのアップロード・出力ディレクトリ
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
 # macOS
 .DS_Store
 .AppleDouble

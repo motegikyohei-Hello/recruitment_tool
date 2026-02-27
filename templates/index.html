@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>採用支援ツール</h1>
+            <p class="subtitle">履歴書・職務経歴書と求人票から面談準備PDFを自動生成</p>
+        </header>
+
+        {% if error %}
+        <div class="alert alert-error">
+            <strong>エラー:</strong> {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/analyze" method="post" enctype="multipart/form-data" id="analyzeForm">
+            <div class="form-section">
+                <h2>1. 履歴書・職務経歴書</h2>
+                <p class="section-desc">PDFファイルをアップロードするか、テキストを直接入力してください</p>
+
+                <div class="input-group">
+                    <label for="resume_file">PDFファイル</label>
+                    <input type="file" id="resume_file" name="resume_file" accept=".pdf">
+                </div>
+
+                <div class="or-divider">または</div>
+
+                <div class="input-group">
+                    <label for="resume_text">テキスト入力</label>
+                    <textarea id="resume_text" name="resume_text" rows="8" placeholder="履歴書・職務経歴書のテキストを貼り付けてください...
+
+例:
+氏名：山田太郎 / 年齢：38歳
+現職：大手SIer DXコンサルタント / 年収880万
+職歴：
+  - 製造業クライアントのDX推進PM（ERP導入・業務改革）4年
+  - 業務プロセス設計・BPR推進リード 3年
+資格：PMP / AWS認定ソリューションアーキテクト
+希望年収：950万"></textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>2. 求人票</h2>
+                <p class="section-desc">PDFファイルをアップロードするか、テキストを直接入力してください</p>
+
+                <div class="input-group">
+                    <label for="jd_file">PDFファイル</label>
+                    <input type="file" id="jd_file" name="jd_file" accept=".pdf">
+                </div>
+
+                <div class="or-divider">または</div>
+
+                <div class="input-group">
+                    <label for="jd_text">テキスト入力</label>
+                    <textarea id="jd_text" name="jd_text" rows="8" placeholder="求人票のテキストを貼り付けてください...
+
+例:
+会社：株式会社A社
+ポジション：シニアDXコンサルタント
+MUST：IT業界での実務経験3年以上、PM経験
+WANT：大規模プロジェクト経験、クラウド資格
+年収：800〜1,100万円"></textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>3. オプション</h2>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="use_mock" name="use_mock" value="true">
+                    <label for="use_mock">
+                        <strong>モックモード</strong>
+                        <span class="checkbox-desc">APIを使用せずサンプルデータで動作確認（開発・テスト用）</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <span class="btn-text">分析を実行</span>
+                    <span class="btn-loading" style="display: none;">
+                        <span class="spinner"></span>
+                        分析中...
+                    </span>
+                </button>
+            </div>
+        </form>
+
+        <footer class="footer">
+            <p>採用支援ツール v1.0.0 | ローカル実行専用</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('analyzeForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('submitBtn');
+            const btnText = btn.querySelector('.btn-text');
+            const btnLoading = btn.querySelector('.btn-loading');
+
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline-flex';
+            btn.disabled = true;
+        });
+    </script>
+</body>
+</html>

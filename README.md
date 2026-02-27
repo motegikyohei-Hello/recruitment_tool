@@ -2,6 +2,52 @@
 
 履歴書・職務経歴書と求人票を入力すると、採用担当者向けの面談準備PDFを自動生成するツールです。
 
+**CLI版**と**Webアプリ版**の2つの使い方があります。
+
+---
+
+## クイックスタート（Webアプリ版）
+
+非エンジニアの方でも簡単に使えるWebアプリ版を用意しました。
+
+```bash
+# 1. ディレクトリに移動
+cd recruitment_tool
+
+# 2. 依存パッケージをインストール（初回のみ）
+python3 -m pip install -r requirements.txt
+
+# 3. Webアプリを起動
+python3 web_app.py
+
+# 4. ブラウザで開く
+# http://127.0.0.1:8000
+```
+
+起動後、ブラウザで `http://127.0.0.1:8000` を開くと、以下の画面が表示されます：
+
+1. **トップ画面**: 履歴書PDFと求人票PDFをアップロード（またはテキスト入力）
+2. **結果画面**: 分析結果の表示とPDFダウンロード
+
+### モックモード（API不要）
+
+「モックモード」にチェックを入れると、Claude APIを使用せずにサンプルデータで動作確認できます。
+初めて使う方や、APIキーがない場合はこちらでお試しください。
+
+### 実API利用時
+
+実際のClaude APIを使用する場合は、環境変数を設定してからWebアプリを起動してください：
+
+```bash
+# 環境変数を設定
+export ANTHROPIC_API_KEY='your-api-key'
+
+# Webアプリを起動
+python3 web_app.py
+```
+
+---
+
 ## 機能
 
 - 求人票の構造化（MUST/WANT要件の抽出）
@@ -46,7 +92,35 @@ cp .env.example .env
 
 ## 実行方法
 
-### モックモードで実行（API不要）
+### Webアプリ版（推奨）
+
+ブラウザで操作できるWebアプリ版です。非エンジニアの方にもおすすめです。
+
+```bash
+# Webアプリを起動
+python3 web_app.py
+```
+
+ブラウザで `http://127.0.0.1:8000` を開いてください。
+
+**画面の操作方法**:
+
+1. **履歴書・職務経歴書**: PDFファイルをアップロードするか、テキストを直接入力
+2. **求人票**: PDFファイルをアップロードするか、テキストを直接入力
+3. **モックモード**: チェックを入れるとAPI不要でサンプルデータで動作確認可能
+4. **分析を実行**: ボタンをクリックして分析開始
+5. **結果画面**: 分析結果を確認し、PDFをダウンロード
+
+**ポート番号を変更する場合**:
+
+```bash
+# uvicornコマンドで起動（ポート8080で起動）
+uvicorn web_app:app --host 127.0.0.1 --port 8080
+```
+
+---
+
+### CLI版：モックモードで実行（API不要）
 
 開発・テスト用にAPIを使用せずサンプルデータで動作確認できます。
 
@@ -64,7 +138,7 @@ python3 main.py \
   --mock
 ```
 
-### 本番実行（Claude API使用）
+### CLI版：本番実行（Claude API使用）
 
 ```bash
 # APIキーを環境変数に設定
@@ -90,7 +164,9 @@ python3 run_test.py --pattern all --verbose
 
 ```
 recruitment_tool/
-├── main.py            # エントリーポイント・引数処理
+├── main.py            # CLIエントリーポイント・引数処理
+├── web_app.py         # Webアプリ（FastAPI）
+├── orchestrator.py    # CLI/Web共通のオーケストレーション層
 ├── pdf_reader.py      # PDF→テキスト抽出（PyMuPDF）
 ├── analyzer.py        # Claude APIで分析・スコアリング
 ├── pdf_generator.py   # 結果PDF生成（ReportLab + matplotlib）
@@ -101,7 +177,14 @@ recruitment_tool/
 ├── requirements.txt   # 依存パッケージ
 ├── .env.example       # 環境変数テンプレート
 ├── .gitignore         # Git除外設定
-└── README.md          # このファイル
+├── README.md          # このファイル
+├── templates/         # HTMLテンプレート
+│   ├── index.html     # トップ画面
+│   └── result.html    # 結果画面
+├── static/            # 静的ファイル
+│   └── style.css      # スタイルシート
+├── uploads/           # アップロードファイル一時保存
+└── outputs/           # 生成PDF出力先
 ```
 
 ## テスト用サンプルデータ
