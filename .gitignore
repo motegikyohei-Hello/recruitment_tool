@@ -43,3 +43,7 @@ outputs/*
 dist/
 build/
 *.egg-info/
+.env
+
+# SQLite database
+data/
