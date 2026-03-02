@@ -8,6 +8,10 @@
 import sys
 import os
 
+# .envファイルから環境変数を読み込み
+from dotenv import load_dotenv
+load_dotenv()
+
 # モジュールのインポートパスを設定
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
