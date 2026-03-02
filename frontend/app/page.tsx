@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Save, X } from 'lucide-react';
-import { AnalysisResponse } from './types';
+import { AnalysisResponse, HistoryDetailResponse } from './types';
 import UploadForm from './components/UploadForm';
 import LoadingState from './components/LoadingState';
 import AnalysisResult from './components/AnalysisResult';
@@ -145,7 +146,10 @@ function SaveJobModal({ isOpen, onClose, onSave, isSaving, defaultTitle }: SaveJ
   );
 }
 
-export default function Home() {
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const historyId = searchParams.get('historyId');
+
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState<{ type: ErrorType; message: string } | null>(null);
@@ -160,6 +164,35 @@ export default function Home() {
 
   // 履歴書テキスト（原文表示用）
   const [resumeText, setResumeText] = useState<string>('');
+
+  // 履歴表示フラグ
+  const [isFromHistory, setIsFromHistory] = useState(false);
+
+  // historyId がある場合、マウント時に履歴データを取得して表示
+  useEffect(() => {
+    if (!historyId) return;
+
+    const fetchHistory = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const res = await fetch(`${API_BASE_URL}/api/history/${historyId}`);
+        if (!res.ok) throw new Error('履歴の取得に失敗しました');
+        const detail: HistoryDetailResponse = await res.json();
+
+        // result_json は AnalysisResponse 形式で保存されている
+        setResult(detail.result_json);
+        setResumeText(detail.resume_text || '');
+        setIsFromHistory(true);
+      } catch (err) {
+        console.error(err);
+        setError({ type: 'unknown', message: '履歴データの読み込みに失敗しました' });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchHistory();
+  }, [historyId]);
 
   const handleSubmit = useCallback(async (resumeData: File | string, jdData: File | string) => {
     setIsLoading(true);
@@ -216,6 +249,27 @@ export default function Home() {
       const data: AnalysisResponse = await response.json();
       setResult(data);
       setResumeText(extractedResumeText);
+      setIsFromHistory(false);
+
+      // 分析結果を履歴に自動保存
+      try {
+        await fetch(`${API_BASE_URL}/api/history`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            candidate_name: data.candidate_name,
+            job_title: data.job_title,
+            total_score: data.score.total,
+            recommendation_priority: data.recommendation,
+            result_json: data,
+            resume_text: data.resume_text || extractedResumeText || null,
+          }),
+        });
+        // 保存成功（トースト表示はオプション）
+      } catch (saveErr) {
+        console.error('履歴保存エラー:', saveErr);
+        // 保存失敗しても分析自体は成功しているのでエラー表示しない
+      }
     } catch (err) {
       console.error('Analysis error:', err);
       const isTimeout = err instanceof Error && err.name === 'AbortError';
@@ -238,7 +292,12 @@ export default function Home() {
     setError(null);
     setJobSaved(false);
     setResumeText('');
+    setIsFromHistory(false);
     lastSubmittedData.current = null;
+    // URLからhistoryIdパラメータを削除
+    if (historyId) {
+      window.history.replaceState({}, '', '/');
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -458,5 +517,14 @@ export default function Home() {
         defaultTitle={result?.job_title}
       />
     </div>
+  );
+}
+
+// Suspense でラップしてエクスポート（useSearchParams を使うため）
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="flex justify-center p-8"><LoadingState /></div>}>
+      <HomeContent />
+    </Suspense>
   );
 }

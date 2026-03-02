@@ -20,10 +20,24 @@ export default function RootLayout({
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-bold text-blue-600">
-                  RecruitAnalyzer
+                  <a href="/">RecruitAnalyzer</a>
                 </h1>
                 <p className="text-sm text-gray-500">AI採用分析レポート</p>
               </div>
+              <nav className="flex items-center gap-4">
+                <a
+                  href="/"
+                  className="text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  新規分析
+                </a>
+                <a
+                  href="/history"
+                  className="text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  分析履歴
+                </a>
+              </nav>
             </div>
           </div>
         </header>

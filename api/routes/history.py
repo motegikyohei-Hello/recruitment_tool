@@ -1,0 +1,127 @@
+"""分析履歴エンドポイント"""
+
+from urllib.parse import quote
+
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
+
+from api.schemas import (
+    HistorySaveRequest,
+    HistorySaveResponse,
+    HistoryListItem,
+    HistoryListResponse,
+    HistoryDetailResponse,
+)
+import database
+from api.services.analysis_service import generate_analysis_pdf, convert_response_to_analyzer_format
+
+router = APIRouter()
+
+
+@router.post(
+    "/history",
+    response_model=HistorySaveResponse,
+    summary="分析結果を履歴に保存",
+)
+def save_history(req: HistorySaveRequest) -> HistorySaveResponse:
+    result = database.save_analysis_history(
+        candidate_name=req.candidate_name,
+        job_title=req.job_title,
+        total_score=req.total_score,
+        recommendation_priority=req.recommendation_priority,
+        result_json=req.result_json,
+        resume_text=req.resume_text,
+        job_id=req.job_id,
+    )
+    return HistorySaveResponse(id=result["id"])
+
+
+@router.get(
+    "/history",
+    response_model=HistoryListResponse,
+    summary="履歴一覧を取得",
+)
+def list_history(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+) -> HistoryListResponse:
+    items = database.get_analysis_history_list(limit=limit, offset=offset)
+    total = database.get_analysis_history_count()
+    return HistoryListResponse(
+        history=[HistoryListItem(**item) for item in items],
+        total=total,
+    )
+
+
+@router.get(
+    "/history/search",
+    response_model=HistoryListResponse,
+    summary="候補者名で履歴を検索",
+)
+def search_history(q: str = Query("")) -> HistoryListResponse:
+    if not q.strip():
+        return HistoryListResponse(history=[], total=0)
+    items = database.search_analysis_history(q.strip())
+    return HistoryListResponse(
+        history=[HistoryListItem(**item) for item in items],
+        total=len(items),
+    )
+
+
+@router.get(
+    "/history/{history_id}",
+    response_model=HistoryDetailResponse,
+    summary="特定の履歴詳細を取得",
+)
+def get_history(history_id: str) -> HistoryDetailResponse:
+    detail = database.get_analysis_history_by_id(history_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+    return HistoryDetailResponse(**detail)
+
+
+@router.get(
+    "/history/{history_id}/pdf",
+    summary="履歴からPDFを再生成してダウンロード",
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def download_history_pdf(history_id: str) -> Response:
+    """
+    result_json からanalyzerの元データ構造を復元し、
+    既存の generate_analysis_pdf() でPDFを再生成する。
+    """
+    detail = database.get_analysis_history_by_id(history_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+
+    result_json = detail["result_json"]  # dict（json.loads済み）
+    resume_text = detail.get("resume_text", "")
+
+    # result_json は AnalysisResponse形式なので、
+    # pdf_generator が要求する analyzer 形式に戻す変換が必要。
+    analyzer_data = convert_response_to_analyzer_format(result_json)
+
+    try:
+        filename, pdf_data = generate_analysis_pdf(analyzer_data, resume_text or "")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PDF生成エラー: {e}")
+
+    encoded_filename = quote(filename, safe="")
+    return Response(
+        content=pdf_data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"
+        },
+    )
+
+
+@router.delete(
+    "/history/{history_id}",
+    summary="履歴を削除",
+)
+def delete_history(history_id: str) -> dict:
+    deleted = database.delete_analysis_history(history_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+    return {"message": "削除しました", "id": history_id}

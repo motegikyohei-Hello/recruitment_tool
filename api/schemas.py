@@ -208,3 +208,49 @@ class SavedJobDetail(BaseModel):
     content: str
     created_at: str
     updated_at: str
+
+
+# ========== 分析履歴のスキーマ ==========
+
+class HistorySaveRequest(BaseModel):
+    """分析履歴保存リクエスト"""
+    candidate_name: str
+    job_title: str
+    total_score: int
+    recommendation_priority: str  # A / B / C / D
+    result_json: dict  # AnalysisResponseのdict
+    resume_text: Optional[str] = None
+    job_id: Optional[str] = None
+
+
+class HistorySaveResponse(BaseModel):
+    """分析履歴保存レスポンス"""
+    id: str
+
+
+class HistoryListItem(BaseModel):
+    """履歴一覧の項目（result_json除外）"""
+    id: str
+    candidate_name: str
+    job_title: Optional[str] = None
+    total_score: int
+    recommendation_priority: str
+    created_at: str
+
+
+class HistoryListResponse(BaseModel):
+    """履歴一覧レスポンス"""
+    history: list[HistoryListItem]
+    total: int
+
+
+class HistoryDetailResponse(BaseModel):
+    """履歴詳細レスポンス（result_json含む）"""
+    id: str
+    candidate_name: str
+    job_title: Optional[str] = None
+    total_score: int
+    recommendation_priority: str
+    result_json: dict
+    resume_text: Optional[str] = None
+    created_at: str

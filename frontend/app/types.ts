@@ -146,3 +146,30 @@ export interface SavedJobDetail {
 export interface SavedJobsResponse {
   jobs: SavedJobListItem[];
 }
+
+// ========== 分析履歴の型定義 ==========
+
+export interface HistoryListItem {
+  id: string;
+  candidate_name: string;
+  job_title: string | null;
+  total_score: number;
+  recommendation_priority: 'A' | 'B' | 'C' | 'D';
+  created_at: string;
+}
+
+export interface HistoryListResponse {
+  history: HistoryListItem[];
+  total: number;
+}
+
+export interface HistoryDetailResponse {
+  id: string;
+  candidate_name: string;
+  job_title: string | null;
+  total_score: number;
+  recommendation_priority: string;
+  result_json: AnalysisResponse;  // 保存済みの分析結果
+  resume_text: string | null;
+  created_at: string;
+}

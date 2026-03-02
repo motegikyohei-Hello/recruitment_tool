@@ -1,5 +1,6 @@
 """SQLiteデータベース管理モジュール"""
 
+import json
 import sqlite3
 import uuid
 from datetime import datetime
@@ -25,6 +26,7 @@ def init_db() -> None:
     """データベースを初期化する（テーブル作成）"""
     conn = get_connection()
     try:
+        # 求人票テーブル
         conn.execute("""
             CREATE TABLE IF NOT EXISTS saved_jobs (
                 id TEXT PRIMARY KEY,
@@ -33,6 +35,21 @@ def init_db() -> None:
                 content TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        # 分析履歴テーブル
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS analysis_history (
+                id TEXT PRIMARY KEY,
+                candidate_name TEXT NOT NULL,
+                job_title TEXT,
+                job_id TEXT,
+                total_score INTEGER,
+                recommendation_priority TEXT,
+                result_json TEXT NOT NULL,
+                resume_text TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (job_id) REFERENCES saved_jobs(id) ON DELETE SET NULL
             )
         """)
         conn.commit()
@@ -111,6 +128,155 @@ def delete_job(job_id: str) -> bool:
         )
         conn.commit()
         return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
+# =============================================
+# 分析履歴関連
+# =============================================
+
+def save_analysis_history(
+    candidate_name: str,
+    job_title: str,
+    total_score: int,
+    recommendation_priority: str,
+    result_json: dict,
+    resume_text: str = None,
+    job_id: str = None
+) -> dict:
+    """
+    分析結果を履歴として保存する。
+
+    Args:
+        candidate_name: 候補者名
+        job_title: 求人ポジション名
+        total_score: 合計スコア
+        recommendation_priority: 推薦優先度（A/B/C/D）
+        result_json: AnalysisResponseをdict化したもの
+        resume_text: 履歴書原文（PDF再生成用）
+        job_id: 紐付ける求人票ID（任意）
+
+    Returns:
+        {"id": "生成されたUUID"}
+    """
+    conn = get_connection()
+    try:
+        history_id = str(uuid.uuid4())
+        now = datetime.now().isoformat()
+        result_json_str = json.dumps(result_json, ensure_ascii=False)
+
+        conn.execute(
+            """
+            INSERT INTO analysis_history
+            (id, candidate_name, job_title, job_id, total_score, recommendation_priority, result_json, resume_text, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (history_id, candidate_name, job_title, job_id, total_score, recommendation_priority, result_json_str, resume_text, now)
+        )
+        conn.commit()
+        return {"id": history_id}
+    finally:
+        conn.close()
+
+
+def get_analysis_history_list(limit: int = 20, offset: int = 0) -> list[dict]:
+    """
+    履歴一覧を取得（result_json, resume_text は除外してサマリーのみ返す）。
+    created_atの降順（新しい順）。
+
+    Returns:
+        [{"id", "candidate_name", "job_title", "total_score",
+          "recommendation_priority", "created_at"}, ...]
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT id, candidate_name, job_title, total_score, recommendation_priority, created_at
+            FROM analysis_history
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset)
+        )
+        rows = cursor.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_analysis_history_by_id(history_id: str) -> Optional[dict]:
+    """
+    特定の履歴を詳細取得（result_json, resume_text 含む）。
+    result_json は json.loads して dict に戻して返す。
+    見つからなければ None。
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT id, candidate_name, job_title, total_score, recommendation_priority, result_json, resume_text, created_at
+            FROM analysis_history
+            WHERE id = ?
+            """,
+            (history_id,)
+        )
+        row = cursor.fetchone()
+        if not row:
+            return None
+
+        result = dict(row)
+        result["result_json"] = json.loads(result["result_json"])
+        return result
+    finally:
+        conn.close()
+
+
+def delete_analysis_history(history_id: str) -> bool:
+    """履歴を削除。成功 True / 見つからない False。"""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM analysis_history WHERE id = ?",
+            (history_id,)
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
+def search_analysis_history(query: str) -> list[dict]:
+    """
+    candidate_name で LIKE 検索。
+    result_json, resume_text は除外。
+    戻り値は get_analysis_history_list と同じ形式。
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT id, candidate_name, job_title, total_score, recommendation_priority, created_at
+            FROM analysis_history
+            WHERE candidate_name LIKE ?
+            ORDER BY created_at DESC
+            """,
+            (f"%{query}%",)
+        )
+        rows = cursor.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_analysis_history_count() -> int:
+    """履歴の総件数を返す。"""
+    conn = get_connection()
+    try:
+        cursor = conn.execute("SELECT COUNT(*) as count FROM analysis_history")
+        row = cursor.fetchone()
+        return row["count"] if row else 0
     finally:
         conn.close()
 

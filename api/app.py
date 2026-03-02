@@ -14,7 +14,7 @@ load_dotenv()
 # 親ディレクトリをパスに追加（既存モジュールをインポートするため）
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api.routes import analyze, health, jobs
+from api.routes import analyze, health, jobs, history
 
 # FastAPIアプリケーションの作成
 app = FastAPI(
@@ -50,6 +50,7 @@ app.add_middleware(
 app.include_router(health.router, prefix="/api", tags=["ヘルスチェック"])
 app.include_router(analyze.router, prefix="/api", tags=["分析"])
 app.include_router(jobs.router, prefix="/api", tags=["求人票管理"])
+app.include_router(history.router, prefix="/api", tags=["分析履歴"])
 
 
 @app.get("/", include_in_schema=False)

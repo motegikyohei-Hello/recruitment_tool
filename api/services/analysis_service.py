@@ -326,3 +326,64 @@ def generate_analysis_pdf(
 
     except Exception as e:
         raise AnalysisServiceError(f"PDF生成に失敗しました: {e}")
+
+
+def convert_response_to_analyzer_format(response_dict: dict) -> dict:
+    """
+    AnalysisResponse形式のdictを、analyzer.pyが返す元の形式に逆変換する。
+    pdf_generator.generate_pdf() が要求する形式に合わせる。
+
+    AnalysisResponse のキー:
+        candidate_name, job_title, score{total, must, want, potential},
+        recommendation, casual_questions, formal_questions,
+        interviewer_notes, ...
+
+    analyzer dict のキー:
+        job_description, candidate, scoring, questions, interviewer_memo
+    """
+    score = response_dict.get("score", {})
+    notes = response_dict.get("interviewer_notes", {})
+
+    return {
+        "job_description": {
+            "company_name": "",
+            "position": response_dict.get("job_title", "不明"),
+            "must_requirements": [
+                {"id": d["requirement_id"], "description": d["requirement"]}
+                for d in score.get("must", {}).get("details", [])
+            ],
+            "want_requirements": [
+                {"id": d["requirement_id"], "description": d["requirement"]}
+                for d in score.get("want", {}).get("details", [])
+            ],
+        },
+        "candidate": {
+            "name": response_dict.get("candidate_name", "不明"),
+        },
+        "scoring": {
+            "must_evaluation": score.get("must", {}).get("details", []),
+            "want_evaluation": score.get("want", {}).get("details", []),
+            "must_score": score.get("must", {}).get("score", 0),
+            "want_score": score.get("want", {}).get("score", 0),
+            "potential_score": score.get("potential", {}).get("score", 0),
+            "total_score": score.get("total", 0),
+            "score_summary": "",
+        },
+        "questions": {
+            "casual_interview_questions": [
+                {"question": q["question"], "intent": q["intent"]}
+                for q in response_dict.get("casual_questions", [])
+            ],
+            "formal_interview_questions": [
+                {"question": q["question"], "category": q["category"], "check_point": q["check_point"]}
+                for q in response_dict.get("formal_questions", [])
+            ],
+        },
+        "interviewer_memo": {
+            "priority_concerns": notes.get("priority_concerns", []),
+            "estimated_transfer_motivation": notes.get("estimated_transfer_motivation", ""),
+            "key_evaluation_points": notes.get("key_evaluation_points", []),
+            "recommendation_priority": notes.get("recommendation_priority", ""),
+            "recommendation_reason": notes.get("recommendation_reason", ""),
+        },
+    }
