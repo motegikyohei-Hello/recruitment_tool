@@ -3,12 +3,13 @@
 from typing import Optional
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from api.schemas import AnalysisResponse, ErrorResponse
 from api.services.analysis_service import (
     AnalysisServiceError,
+    convert_response_to_analyzer_format,
     extract_text_from_upload,
     format_analysis_response,
     generate_analysis_pdf,
@@ -187,6 +188,59 @@ def analyze_pdf(
 
     # PDFレスポンスを返す
     # 日本語ファイル名をRFC 5987形式でエンコード
+    encoded_filename = quote(filename, safe='')
+    return Response(
+        content=pdf_data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"
+        }
+    )
+
+
+@router.post(
+    "/analyze/pdf-from-result",
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "生成されたPDFファイル",
+        },
+        400: {"model": ErrorResponse, "description": "入力エラー"},
+        500: {"model": ErrorResponse, "description": "サーバーエラー"},
+    },
+    summary="分析結果からPDF生成（再分析なし）",
+    description="既に完了した分析結果からPDFを生成します。分析の再実行は行いません。"
+)
+def analyze_pdf_from_result(
+    result_json: dict = Body(..., description="AnalysisResponse形式の分析結果"),
+    resume_text: str = Body("", description="履歴書・職務経歴書のテキスト（原文表示用）"),
+) -> Response:
+    """
+    既に完了した分析結果からPDFを生成する（再分析しない）。
+
+    Args:
+        result_json: AnalysisResponse形式の分析結果dict
+        resume_text: 履歴書・職務経歴書のテキスト（PDF内の原文表示用）
+
+    Returns:
+        生成されたPDFファイル
+
+    Raises:
+        HTTPException: 入力エラーまたは処理エラー
+    """
+    try:
+        # AnalysisResponse形式をanalyzer形式に逆変換
+        analyzer_data = convert_response_to_analyzer_format(result_json)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"分析結果の変換に失敗しました: {e}")
+
+    # PDF生成
+    try:
+        filename, pdf_data = generate_analysis_pdf(analyzer_data, resume_text)
+    except AnalysisServiceError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    # PDFレスポンスを返す
     encoded_filename = quote(filename, safe='')
     return Response(
         content=pdf_data,

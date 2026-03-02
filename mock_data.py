@@ -1,6 +1,6 @@
 """モックデータ - API未使用時のテスト用"""
 
-# パターンA：ハイマッチ（期待スコア：85〜95点）
+# パターンA：ハイマッチ（期待スコア：85〜95点、推薦A）
 MOCK_RESULT_A = {
     "job_description": {
         "company_name": "株式会社A社",
@@ -93,7 +93,7 @@ MOCK_RESULT_A = {
     }
 }
 
-# パターンB：部分一致（期待スコア：55〜70点）
+# パターンB：十分な適合度（期待スコア：70〜84点、推薦B）
 MOCK_RESULT_B = {
     "job_description": MOCK_RESULT_A["job_description"],
     "candidate": {
@@ -101,153 +101,156 @@ MOCK_RESULT_B = {
         "age": 34,
         "current_company": "中堅IT企業",
         "current_position": "システムコンサルタント",
-        "current_salary": 620,
+        "current_salary": 650,
         "desired_salary": 750,
         "career_summary": [
-            {"period": "直近3年", "company": "中堅IT企業", "position": "システムコンサルタント", "description": "Salesforce・HubSpot導入支援"},
-            {"period": "過去", "company": "同上", "position": "SE", "description": "要件定義〜テスト工程を担当"}
+            {"period": "直近4年", "company": "中堅IT企業", "position": "システムコンサルタント", "description": "Salesforce・HubSpot導入支援（要件定義〜定着支援まで一貫担当）"},
+            {"period": "同上", "company": "同上", "position": "サブリーダー", "description": "5名チームのPM補佐（進捗管理・課題管理）"},
+            {"period": "同上", "company": "同上", "position": "コンサルタント", "description": "大手製造業の基幹システム刷新PJTに参画"}
         ],
-        "skills": ["Salesforce", "HubSpot", "要件定義", "業務改善提案"],
-        "certifications": ["基本情報技術者"],
-        "management_experience": None,
+        "skills": ["Salesforce", "HubSpot", "要件定義", "業務改善提案", "BPR提案書作成"],
+        "certifications": ["基本情報技術者", "Salesforce認定アドミニストレーター"],
+        "management_experience": "PM正式経験なし（サブリーダーとして5名チームの補佐経験あり）",
         "concerns": [
-            {"type": "experience_lack", "description": "PM/PL経験なし"},
-            {"type": "experience_lack", "description": "大規模プロジェクト未経験"},
-            {"type": "salary_gap", "description": "希望年収750万は現年収620万から20%以上のアップ"}
+            {"type": "experience_lack", "description": "PM正式経験なし"},
+            {"type": "experience_lack", "description": "大規模PJTの主担当経験なし"}
         ],
-        "transfer_reason": "年収アップとより上流の仕事への挑戦"
+        "transfer_reason": "PM経験を積みたい、より上流の仕事に挑戦したい"
     },
     "scoring": {
         "must_evaluation": [
-            {"requirement_id": 1, "requirement": "IT業界での実務経験3年以上", "status": "clear", "reason": "3年以上のIT業界経験あり"},
-            {"requirement_id": 2, "requirement": "システム導入における実務経験", "status": "clear", "reason": "Salesforce・HubSpot導入支援経験あり"},
-            {"requirement_id": 3, "requirement": "プロジェクトマネジメント経験", "status": "not_met", "reason": "PM経験なし、メンバーとして参画のみ"},
-            {"requirement_id": 4, "requirement": "業務改善・業務改革の経験", "status": "needs_confirmation", "reason": "業務改善提案経験はあるが、BPR/DX戦略策定は未経験"},
-            {"requirement_id": 5, "requirement": "クライアント調整経験", "status": "clear", "reason": "SaaS導入支援でクライアント折衝経験あり"}
+            {"requirement_id": 1, "requirement": "IT業界での実務経験3年以上", "status": "clear", "reason": "4年以上のIT業界経験あり"},
+            {"requirement_id": 2, "requirement": "システム導入における実務経験", "status": "clear", "reason": "Salesforce・HubSpot導入支援を要件定義から定着まで一貫して担当"},
+            {"requirement_id": 3, "requirement": "プロジェクトマネジメント経験", "status": "partial", "reason": "PM正式経験はないが、5名チームのサブリーダーとしてPM補佐経験あり"},
+            {"requirement_id": 4, "requirement": "業務改善・業務改革の経験", "status": "clear", "reason": "BPR関連の提案書作成・プレゼン実績あり、業務フロー可視化・改善提案が得意"},
+            {"requirement_id": 5, "requirement": "クライアント調整経験", "status": "clear", "reason": "SaaS導入支援でクライアント折衝経験豊富"}
         ],
         "want_evaluation": [
-            {"requirement_id": 1, "requirement": "大規模プロジェクトの推進経験", "status": "not_met", "reason": "中小企業向けが中心、大規模PJT未経験"},
-            {"requirement_id": 2, "requirement": "クラウドを活用したシステム設計・導入経験", "status": "needs_confirmation", "reason": "SaaS導入経験はあるが、AWS/Azure/GCP等のIaaS経験は不明"},
-            {"requirement_id": 3, "requirement": "ベンダーコントロール・チームマネジメント経験", "status": "not_met", "reason": "マネジメント経験なし"},
-            {"requirement_id": 4, "requirement": "PMP、クラウド認定資格", "status": "not_met", "reason": "基本情報技術者のみ"}
+            {"requirement_id": 1, "requirement": "大規模プロジェクトの推進経験", "status": "partial", "reason": "大手製造業の基幹システム刷新PJTに参画経験あり（主担当ではない）"},
+            {"requirement_id": 2, "requirement": "クラウドを活用したシステム設計・導入経験", "status": "clear", "reason": "Salesforce・HubSpot（SaaS）の導入経験豊富"},
+            {"requirement_id": 3, "requirement": "ベンダーコントロール・チームマネジメント経験", "status": "partial", "reason": "サブリーダーとして5名チームの補佐経験あり"},
+            {"requirement_id": 4, "requirement": "PMP、クラウド認定資格", "status": "partial", "reason": "Salesforce認定アドミニストレーター保持、PMPは未取得"}
         ],
-        "must_score": 36,
-        "want_score": 8,
-        "potential_score": 7,
-        "total_score": 51,
-        "score_summary": "SaaS導入経験はあるが、PM経験・大規模PJT経験がなく、MUST要件の一部が未充足。ポテンシャル採用として検討の余地あり。"
+        "must_score": 45,
+        "want_score": 22,
+        "potential_score": 8,
+        "total_score": 75,
+        "score_summary": "主要なMUST要件を充足し、WANT要件も一部満たしている。PM正式経験はないが補佐経験があり、条件面の擦り合わせ次第で十分検討可能な候補者。"
     },
     "questions": {
         "casual_interview_questions": [
             {"question": "Salesforce・HubSpot導入支援で最もやりがいを感じた案件について教えてください。", "intent": "成功体験と仕事への価値観を探る"},
-            {"question": "より上流の仕事に挑戦したいとのことですが、具体的にどのような業務をイメージされていますか？", "intent": "キャリアビジョンの具体性を確認"},
-            {"question": "今後、PMやリーダーとしてキャリアアップしていくことについて、どのようにお考えですか？", "intent": "成長意欲とリーダーシップへの関心を探る"}
+            {"question": "5名チームのサブリーダーとして、どのような役割を担われていましたか？", "intent": "PM補佐経験の具体性を確認"},
+            {"question": "PM経験を積みたいとのことですが、具体的にどのようなPMを目指されていますか？", "intent": "キャリアビジョンの具体性を確認"},
+            {"question": "当社のコンサルタントは構想から定着まで一気通貫で関わります。そのような働き方についてどう思われますか？", "intent": "業務範囲拡大への意欲を確認"}
         ],
         "formal_interview_questions": [
-            {"question": "Salesforce導入プロジェクトで、要件定義からテストまでどのような役割を担われましたか？具体的に教えてください。", "category": "skill_confirmation", "check_point": "プロジェクト内での役割と貢献度"},
-            {"question": "PM経験がないとのことですが、プロジェクトの進行管理やメンバー調整に関わった経験はありますか？", "category": "concern_check", "check_point": "PM業務への準備度合い"},
-            {"question": "中小企業向けが中心とのことですが、大企業クライアントへの対応についてはどのようにお考えですか？", "category": "concern_check", "check_point": "大規模案件への適応可能性"},
-            {"question": "希望年収750万円について、現年収620万円からのアップの根拠を教えてください。", "category": "concern_check", "check_point": "年収期待の妥当性"},
-            {"question": "業務改善提案の経験について、具体的にどのような提案をされ、どのような成果がありましたか？", "category": "skill_confirmation", "check_point": "業務改革への関与度と成果"},
+            {"question": "大手製造業の基幹システム刷新PJTでは、どのような役割を担われましたか？具体的に教えてください。", "category": "skill_confirmation", "check_point": "大規模PJTでの貢献度と学び"},
+            {"question": "BPR関連の提案書作成で、最も評価された提案について教えてください。", "category": "skill_confirmation", "check_point": "業務改革への関与度と成果"},
+            {"question": "PM正式経験がない中で、プロジェクトの進行管理や課題管理にどのように関わってきましたか？", "category": "concern_check", "check_point": "PM業務への準備度合い"},
+            {"question": "5名チームのサブリーダーとして、最も困難だった状況とその対処法を教えてください。", "category": "skill_confirmation", "check_point": "リーダーシップポテンシャル"},
+            {"question": "希望年収750万円について、現年収650万円からのアップの根拠を教えてください。", "category": "concern_check", "check_point": "年収期待の妥当性"},
+            {"question": "当社はまだ成長中のファームです。その環境についてどのようにお考えですか？", "category": "culture_fit", "check_point": "環境変化への適応力"}
+        ]
+    },
+    "interviewer_memo": {
+        "priority_concerns": [
+            {"priority": 1, "concern": "PM正式経験がなく、主担当としてのPJ推進経験が限定的", "verification_method": "PM補佐経験の具体的な内容と、PM業務への準備度を深掘りで確認"},
+            {"priority": 2, "concern": "大規模PJTの主担当経験なし", "verification_method": "大手製造業PJTでの役割と学びを確認、スケールへの適応力を見極め"}
+        ],
+        "estimated_transfer_motivation": "現職でのPM経験の機会が限られており、より上流の仕事・PM経験を積みたいという意欲がある。キャリアアップ志向は本物と推定。",
+        "key_evaluation_points": [
+            "PM補佐経験を通じたPM業務への準備度",
+            "大規模案件への適応力と学習意欲",
+            "BPR提案の実績と業務改革への関心度"
+        ],
+        "recommendation_priority": "B",
+        "recommendation_reason": "MUST要件の主要部分を充足し、PM補佐・BPR提案の実績もある。PM正式経験はないが、条件面の擦り合わせ次第で推薦可能。"
+    }
+}
+
+# パターンC：条件付きで検討可能（期待スコア：50〜69点、推薦C）
+MOCK_RESULT_C = {
+    "job_description": MOCK_RESULT_A["job_description"],
+    "candidate": {
+        "name": "高橋健太",
+        "age": 31,
+        "current_company": "中堅SIer",
+        "current_position": "ITエンジニア",
+        "current_salary": 480,
+        "desired_salary": 600,
+        "career_summary": [
+            {"period": "直近3年", "company": "中堅SIer", "position": "ITエンジニア", "description": "業務システム（在庫管理・販売管理）の開発・導入"},
+            {"period": "同上", "company": "同上", "position": "ITエンジニア", "description": "要件定義・基本設計の補助（リードは上司）"},
+            {"period": "同上", "company": "同上", "position": "ITエンジニア", "description": "kintone・Notionを使った社内DX推進の補助"}
+        ],
+        "skills": ["業務システム開発", "要件定義補助", "kintone", "Notion", "業務改善提案"],
+        "certifications": ["応用情報技術者"],
+        "management_experience": None,
+        "concerns": [
+            {"type": "experience_lack", "description": "PM/PMO経験なし"},
+            {"type": "experience_lack", "description": "クライアント主担当経験なし（同席のみ）"},
+            {"type": "experience_lack", "description": "コンサル未経験"},
+            {"type": "experience_lack", "description": "大規模PJT未経験"},
+            {"type": "salary_gap", "description": "希望年収600万は現年収480万から25%アップ"}
+        ],
+        "transfer_reason": "上流工程に携わりたい・コンサルタントとしてキャリアを積みたい"
+    },
+    "scoring": {
+        "must_evaluation": [
+            {"requirement_id": 1, "requirement": "IT業界での実務経験3年以上", "status": "clear", "reason": "3年のIT業界経験あり"},
+            {"requirement_id": 2, "requirement": "システム導入における実務経験", "status": "clear", "reason": "業務システムの開発・導入経験あり"},
+            {"requirement_id": 3, "requirement": "プロジェクトマネジメント経験", "status": "not_met", "reason": "PM経験なし、補助的役割のみ"},
+            {"requirement_id": 4, "requirement": "業務改善・業務改革の経験", "status": "partial", "reason": "社内提案2件の実績あり、ただしDX戦略レベルは未経験"},
+            {"requirement_id": 5, "requirement": "クライアント調整経験", "status": "partial", "reason": "打ち合わせ同席経験あり、主担当経験なし"}
+        ],
+        "want_evaluation": [
+            {"requirement_id": 1, "requirement": "大規模プロジェクトの推進経験", "status": "not_met", "reason": "大規模PJT未経験"},
+            {"requirement_id": 2, "requirement": "クラウドを活用したシステム設計・導入経験", "status": "partial", "reason": "kintone・Notion経験あり、IaaS経験は不明"},
+            {"requirement_id": 3, "requirement": "ベンダーコントロール・チームマネジメント経験", "status": "not_met", "reason": "マネジメント経験なし"},
+            {"requirement_id": 4, "requirement": "PMP、クラウド認定資格", "status": "partial", "reason": "応用情報技術者保持、クラウド資格なし"}
+        ],
+        "must_score": 30,
+        "want_score": 18,
+        "potential_score": 7,
+        "total_score": 55,
+        "score_summary": "IT業界経験と業務改善実績はあるが、PM・クライアント主担当経験が不足。応用情報保持で成長意欲は高く、育成前提での検討は可能。"
+    },
+    "questions": {
+        "casual_interview_questions": [
+            {"question": "業務システムの開発・導入で一番やりがいを感じた場面はどんな時でしたか？", "intent": "成功体験と仕事への価値観を探る"},
+            {"question": "社内の業務改善提案が採用された時のことを教えてください。どんな提案でしたか？", "intent": "業務改善への取り組み姿勢と成果を確認"},
+            {"question": "コンサルタントとしてキャリアを積みたいとのことですが、どんなコンサルタント像をイメージされていますか？", "intent": "キャリアビジョンの具体性を確認"},
+            {"question": "最近、仕事や日常で『これは便利だな』と感じたデジタルツールやサービスはありますか？", "intent": "IT領域への関心度を自然に探る"}
+        ],
+        "formal_interview_questions": [
+            {"question": "在庫管理・販売管理システムの開発で、要件定義・基本設計にどのように関わりましたか？具体的な役割を教えてください。", "category": "skill_confirmation", "check_point": "要件定義への関与度と理解度"},
+            {"question": "クライアントとの打ち合わせで同席された際、どのような役割を担われていましたか？", "category": "skill_confirmation", "check_point": "クライアントワークへの準備度"},
+            {"question": "PM経験がない中で、プロジェクトを主体的にリードした経験はありますか？", "category": "concern_check", "check_point": "リーダーシップポテンシャルの有無"},
+            {"question": "kintone・Notionを使った社内DX推進では、具体的にどのような取り組みをされましたか？", "category": "skill_confirmation", "check_point": "DX推進への実践経験"},
+            {"question": "希望年収600万について、現年収480万からのアップの根拠を教えてください。", "category": "concern_check", "check_point": "年収期待の妥当性"},
             {"question": "当社のコンサルタントは構想から定着まで一気通貫で関わります。そのような働き方についてどう思われますか？", "category": "culture_fit", "check_point": "業務範囲拡大への意欲"}
         ]
     },
     "interviewer_memo": {
         "priority_concerns": [
-            {"priority": 1, "concern": "PM/PL経験がなく、MUST要件を満たしていない", "verification_method": "PM業務への適性・準備度を深掘りで確認"},
-            {"priority": 2, "concern": "大規模プロジェクト未経験", "verification_method": "スケールへの適応力と学習意欲を確認"},
-            {"priority": 3, "concern": "希望年収と現年収のギャップ（20%以上）", "verification_method": "市場価値の認識と根拠を確認"}
+            {"priority": 1, "concern": "PM/PMO経験なし、リーダー経験もなし", "verification_method": "リーダーシップポテンシャルを深掘りで確認"},
+            {"priority": 2, "concern": "クライアント主担当経験なし（同席のみ）", "verification_method": "クライアントワークへの適性と準備度を確認"},
+            {"priority": 3, "concern": "コンサル未経験", "verification_method": "コンサルタントの仕事への理解度と覚悟を確認"},
+            {"priority": 4, "concern": "希望年収と現年収のギャップ（25%アップ）", "verification_method": "市場価値の認識と根拠を確認"}
         ],
-        "estimated_transfer_motivation": "現職での年収・ポジションの頭打ち感があると推定。より上流の仕事に挑戦したい意欲は本物か、単なる年収アップ目的かを見極める必要あり。",
+        "estimated_transfer_motivation": "現職でのキャリア成長の限界を感じており、上流工程・コンサルタントへのステップアップを志向。業務改善提案が採用された実績があり、成長意欲は高いと推定。",
         "key_evaluation_points": [
             "PM経験がない中でのリーダーシップポテンシャル",
-            "大規模案件への適応力と学習意欲",
-            "年収アップ以外の転職動機の有無"
+            "クライアントワークへの適応力と学習意欲",
+            "コンサルタントとしてのキャリアビジョンの具体性"
         ],
-        "recommendation_priority": "B",
-        "recommendation_reason": "SaaS導入経験は評価できるが、PM経験不足が懸念。ポテンシャル採用として、成長意欲とPM適性を面接で見極めた上での判断を推奨。"
+        "recommendation_priority": "C",
+        "recommendation_reason": "MUST要件の充足が限定的だが、応用情報保持・業務改善実績あり・成長意欲が高いためポテンシャル採用として検討の余地あり。面接で懸念点の確認が必要。"
     }
 }
 
-# パターンC：要件未達（期待スコア：25〜40点）
-MOCK_RESULT_C = {
-    "job_description": MOCK_RESULT_A["job_description"],
-    "candidate": {
-        "name": "鈴木次郎",
-        "age": 27,
-        "current_company": "中小SIer",
-        "current_position": "システムエンジニア",
-        "current_salary": 400,
-        "desired_salary": 650,
-        "career_summary": [
-            {"period": "直近2年", "company": "中小SIer", "position": "SE", "description": "社内業務システムの保守・運用"},
-            {"period": "1年", "company": "同上", "position": "SE", "description": "小規模Webシステム開発（受託）"}
-        ],
-        "skills": ["システム保守", "Web開発", "Java", "SQL"],
-        "certifications": ["ITパスポート"],
-        "management_experience": None,
-        "concerns": [
-            {"type": "experience_lack", "description": "コンサルティング経験ゼロ"},
-            {"type": "experience_lack", "description": "PM/PMO経験なし"},
-            {"type": "experience_lack", "description": "クライアントワーク未経験"},
-            {"type": "salary_gap", "description": "希望年収650万は現年収400万から62%アップ（大幅乖離）"}
-        ],
-        "transfer_reason": "コンサルタントへの憧れ・年収アップ"
-    },
-    "scoring": {
-        "must_evaluation": [
-            {"requirement_id": 1, "requirement": "IT業界での実務経験3年以上", "status": "clear", "reason": "3年のIT経験あり"},
-            {"requirement_id": 2, "requirement": "システム導入における実務経験", "status": "not_met", "reason": "保守・運用中心、導入経験なし"},
-            {"requirement_id": 3, "requirement": "プロジェクトマネジメント経験", "status": "not_met", "reason": "PM経験なし"},
-            {"requirement_id": 4, "requirement": "業務改善・業務改革の経験", "status": "not_met", "reason": "DX推進・業務改革への関与なし"},
-            {"requirement_id": 5, "requirement": "クライアント調整経験", "status": "not_met", "reason": "クライアントワーク経験なし"}
-        ],
-        "want_evaluation": [
-            {"requirement_id": 1, "requirement": "大規模プロジェクトの推進経験", "status": "not_met", "reason": "小規模案件のみ"},
-            {"requirement_id": 2, "requirement": "クラウドを活用したシステム設計・導入経験", "status": "not_met", "reason": "クラウド経験なし"},
-            {"requirement_id": 3, "requirement": "ベンダーコントロール・チームマネジメント経験", "status": "not_met", "reason": "マネジメント経験なし"},
-            {"requirement_id": 4, "requirement": "PMP、クラウド認定資格", "status": "not_met", "reason": "ITパスポートのみ"}
-        ],
-        "must_score": 12,
-        "want_score": 0,
-        "potential_score": 6,
-        "total_score": 18,
-        "score_summary": "IT業界経験はあるが、コンサル・PM・クライアントワーク経験が全くなく、MUST要件の大半を満たしていない。現時点では要件未達。"
-    },
-    "questions": {
-        "casual_interview_questions": [
-            {"question": "コンサルタントという仕事に興味を持たれたきっかけを教えてください。", "intent": "志望動機の本気度を探る"},
-            {"question": "現職で一番やりがいを感じる瞬間はどんなときですか？", "intent": "現状への満足度と価値観を探る"},
-            {"question": "最近、仕事や日常で『これは便利だな』と感じたデジタルツールやサービスはありますか？", "intent": "IT領域への関心度を自然に探る"}
-        ],
-        "formal_interview_questions": [
-            {"question": "社内業務システムの保守・運用では、具体的にどのような業務を担当されていましたか？", "category": "skill_confirmation", "check_point": "技術スキルの深さと幅"},
-            {"question": "コンサルティング経験がない中で、クライアントとの折衝についてはどのようにキャッチアップしていく予定ですか？", "category": "concern_check", "check_point": "クライアントワークへの準備度"},
-            {"question": "PM経験がありませんが、プロジェクトを主体的にリードした経験はありますか？", "category": "concern_check", "check_point": "リーダーシップポテンシャル"},
-            {"question": "希望年収650万について、現年収400万から大幅なアップを希望される根拠を教えてください。", "category": "concern_check", "check_point": "年収期待と自己評価の妥当性"},
-            {"question": "当社のDXコンサルタントは、業務改革の構想から定着まで関わります。そのような仕事をするために、何を準備されていますか？", "category": "concern_check", "check_point": "コンサルタントになるための準備と覚悟"},
-            {"question": "なぜ今のタイミングで転職を考えられているのですか？", "category": "culture_fit", "check_point": "転職動機の深さと計画性"}
-        ]
-    },
-    "interviewer_memo": {
-        "priority_concerns": [
-            {"priority": 1, "concern": "コンサルティング経験・クライアントワーク経験ゼロ", "verification_method": "コンサルへの本気度と適性を徹底確認"},
-            {"priority": 2, "concern": "PM/PMO経験なし、リーダー経験もなし", "verification_method": "リーダーシップポテンシャルの有無を確認"},
-            {"priority": 3, "concern": "希望年収と現年収の大幅乖離（62%アップ）", "verification_method": "年収期待の妥当性と現実認識を確認"},
-            {"priority": 4, "concern": "転職動機が「憧れ」と「年収アップ」", "verification_method": "コンサルタントの仕事への理解度を確認"}
-        ],
-        "estimated_transfer_motivation": "現職での成長機会の限界と年収への不満が主な動機と推定。コンサルタントへの「憧れ」が先行しており、実際の業務への理解が不足している可能性あり。",
-        "key_evaluation_points": [
-            "コンサルタントの仕事への理解度と覚悟",
-            "クライアントワーク適性（コミュニケーション力）",
-            "年収期待の現実性"
-        ],
-        "recommendation_priority": "D",
-        "recommendation_reason": "スコア18点（19点以下）かつMUST要件の大半を満たしておらず、本ポジションは見送りを推奨。"
-    }
-}
-
-# パターンD：対象外（期待スコア：5〜15点）
+# パターンD：対象外（期待スコア：5〜15点、推薦D）
 MOCK_RESULT_D = {
     "job_description": MOCK_RESULT_A["job_description"],
     "candidate": {
@@ -323,98 +326,16 @@ MOCK_RESULT_D = {
             "年収期待の現実性（乖離が大きい）"
         ],
         "recommendation_priority": "D",
-        "recommendation_reason": "スコア8点（19点以下）かつMUST要件をほぼ満たしておらず、本ポジションでの採用は不推薦。IT業界経験・コンサル経験が皆無であり、要件未達のため見送りを推奨。"
+        "recommendation_reason": "スコア8点かつMUST要件をほぼ満たしておらず、本ポジションでの採用は不推薦。IT業界経験・コンサル経験が皆無であり、要件未達のため見送りを推奨。"
     }
 }
 
-# パターンE：保留（期待スコア：20〜40点）
-MOCK_RESULT_E = {
-    "job_description": MOCK_RESULT_A["job_description"],
-    "candidate": {
-        "name": "高橋健太",
-        "age": 31,
-        "current_company": "中堅SIer",
-        "current_position": "ITエンジニア",
-        "current_salary": 480,
-        "desired_salary": 600,
-        "career_summary": [
-            {"period": "直近3年", "company": "中堅SIer", "position": "ITエンジニア", "description": "業務システム（在庫管理・販売管理）の開発・導入"},
-            {"period": "同上", "company": "同上", "position": "ITエンジニア", "description": "要件定義・基本設計の補助（リードは上司）"},
-            {"period": "同上", "company": "同上", "position": "ITエンジニア", "description": "kintone・Notionを使った社内DX推進の補助"}
-        ],
-        "skills": ["業務システム開発", "要件定義補助", "kintone", "Notion", "業務改善提案"],
-        "certifications": ["応用情報技術者"],
-        "management_experience": None,
-        "concerns": [
-            {"type": "experience_lack", "description": "PM/PMO経験なし"},
-            {"type": "experience_lack", "description": "クライアント主担当経験なし（同席のみ）"},
-            {"type": "experience_lack", "description": "コンサル未経験"},
-            {"type": "experience_lack", "description": "大規模PJT未経験"},
-            {"type": "salary_gap", "description": "希望年収600万は現年収480万から25%アップ"}
-        ],
-        "transfer_reason": "上流工程に携わりたい・コンサルタントとしてキャリアを積みたい"
-    },
-    "scoring": {
-        "must_evaluation": [
-            {"requirement_id": 1, "requirement": "IT業界での実務経験3年以上", "status": "clear", "reason": "3年のIT業界経験あり"},
-            {"requirement_id": 2, "requirement": "システム導入における実務経験", "status": "clear", "reason": "業務システムの開発・導入経験あり"},
-            {"requirement_id": 3, "requirement": "プロジェクトマネジメント経験", "status": "not_met", "reason": "PM経験なし、補助的役割のみ"},
-            {"requirement_id": 4, "requirement": "業務改善・業務改革の経験", "status": "needs_confirmation", "reason": "社内提案2件の実績あり、ただしDX戦略レベルは未経験"},
-            {"requirement_id": 5, "requirement": "クライアント調整経験", "status": "needs_confirmation", "reason": "打ち合わせ同席経験あり、主担当経験なし"}
-        ],
-        "want_evaluation": [
-            {"requirement_id": 1, "requirement": "大規模プロジェクトの推進経験", "status": "not_met", "reason": "大規模PJT未経験"},
-            {"requirement_id": 2, "requirement": "クラウドを活用したシステム設計・導入経験", "status": "needs_confirmation", "reason": "kintone・Notion経験あり、IaaS経験は不明"},
-            {"requirement_id": 3, "requirement": "ベンダーコントロール・チームマネジメント経験", "status": "not_met", "reason": "マネジメント経験なし"},
-            {"requirement_id": 4, "requirement": "PMP、クラウド認定資格", "status": "needs_confirmation", "reason": "応用情報技術者保持、クラウド資格なし"}
-        ],
-        "must_score": 24,
-        "want_score": 6,
-        "potential_score": 5,
-        "total_score": 35,
-        "score_summary": "IT業界経験とシステム導入経験はあるが、PM経験・クライアント主担当経験がなく、MUST要件の一部が未充足。ただし応用情報保持、業務改善実績あり、成長意欲は高いためポテンシャル採用として検討余地あり。"
-    },
-    "questions": {
-        "casual_interview_questions": [
-            {"question": "業務システムの開発・導入で一番やりがいを感じた場面はどんな時でしたか？", "intent": "成功体験と仕事への価値観を探る"},
-            {"question": "社内の業務改善提案が採用された時のことを教えてください。どんな提案でしたか？", "intent": "業務改善への取り組み姿勢と成果を確認"},
-            {"question": "コンサルタントとしてキャリアを積みたいとのことですが、どんなコンサルタント像をイメージされていますか？", "intent": "キャリアビジョンの具体性を確認"},
-            {"question": "最近、仕事や日常で『これは便利だな』と感じたデジタルツールやサービスはありますか？", "intent": "IT領域への関心度を自然に探る"}
-        ],
-        "formal_interview_questions": [
-            {"question": "在庫管理・販売管理システムの開発で、要件定義・基本設計にどのように関わりましたか？具体的な役割を教えてください。", "category": "skill_confirmation", "check_point": "要件定義への関与度と理解度"},
-            {"question": "クライアントとの打ち合わせで同席された際、どのような役割を担われていましたか？", "category": "skill_confirmation", "check_point": "クライアントワークへの準備度"},
-            {"question": "PM経験がない中で、プロジェクトを主体的にリードした経験はありますか？", "category": "concern_check", "check_point": "リーダーシップポテンシャルの有無"},
-            {"question": "kintone・Notionを使った社内DX推進では、具体的にどのような取り組みをされましたか？", "category": "skill_confirmation", "check_point": "DX推進への実践経験"},
-            {"question": "希望年収600万について、現年収480万からのアップの根拠を教えてください。", "category": "concern_check", "check_point": "年収期待の妥当性"},
-            {"question": "当社のコンサルタントは構想から定着まで一気通貫で関わります。そのような働き方についてどう思われますか？", "category": "culture_fit", "check_point": "業務範囲拡大への意欲"}
-        ]
-    },
-    "interviewer_memo": {
-        "priority_concerns": [
-            {"priority": 1, "concern": "PM/PMO経験なし、リーダー経験もなし", "verification_method": "リーダーシップポテンシャルを深掘りで確認"},
-            {"priority": 2, "concern": "クライアント主担当経験なし（同席のみ）", "verification_method": "クライアントワークへの適性と準備度を確認"},
-            {"priority": 3, "concern": "コンサル未経験", "verification_method": "コンサルタントの仕事への理解度と覚悟を確認"},
-            {"priority": 4, "concern": "希望年収と現年収のギャップ（25%アップ）", "verification_method": "市場価値の認識と根拠を確認"}
-        ],
-        "estimated_transfer_motivation": "現職でのキャリア成長の限界を感じており、上流工程・コンサルタントへのステップアップを志向。業務改善提案が採用された実績があり、成長意欲は高いと推定。",
-        "key_evaluation_points": [
-            "PM経験がない中でのリーダーシップポテンシャル",
-            "クライアントワークへの適応力と学習意欲",
-            "コンサルタントとしてのキャリアビジョンの具体性"
-        ],
-        "recommendation_priority": "C",
-        "recommendation_reason": "スコア35点（20〜49点）でMUST要件の充足が限定的だが、応用情報保持・業務改善実績あり・成長意欲が高いためポテンシャル採用として検討の余地あり。"
-    }
-}
-
-# パターン別モックデータの辞書
+# パターン別モックデータの辞書（4パターン）
 MOCK_RESULTS = {
     'A': MOCK_RESULT_A,
     'B': MOCK_RESULT_B,
     'C': MOCK_RESULT_C,
     'D': MOCK_RESULT_D,
-    'E': MOCK_RESULT_E,
 }
 
 
@@ -440,9 +361,8 @@ def get_mock_result(pattern: str = None, candidate_name: str = None) -> dict:
         name_pattern_map = {
             '山田太郎': 'A',
             '佐藤花子': 'B',
-            '鈴木次郎': 'C',
+            '高橋健太': 'C',
             '田中三郎': 'D',
-            '高橋健太': 'E',
         }
         for name, pat in name_pattern_map.items():
             if name in candidate_name:

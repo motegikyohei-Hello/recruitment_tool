@@ -1,7 +1,20 @@
 "use client";
 
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ScoreResponse, EvaluationItem, STATUS_CONFIG } from '../types';
 import ScoreBar from './ScoreBar';
+
+const SCORE_GUIDE = [
+  { min: 85, label: '非常に高い適合度', color: '#16a34a' },
+  { min: 70, label: '十分な適合度', color: '#2563eb' },
+  { min: 50, label: '条件付きで検討可能', color: '#ca8a04' },
+  { min: 0, label: 'ミスマッチの可能性あり', color: '#dc2626' },
+];
+
+function getScoreInterpretation(score: number) {
+  return SCORE_GUIDE.find(g => score >= g.min) || SCORE_GUIDE[SCORE_GUIDE.length - 1];
+}
 
 interface ScoreCardProps {
   score: ScoreResponse;
@@ -37,13 +50,16 @@ function EvaluationList({ items, title }: { items: EvaluationItem[]; title: stri
 }
 
 export default function ScoreCard({ score }: ScoreCardProps) {
+  const [showGuide, setShowGuide] = useState(false);
+
   const getScoreColor = (percentage: number) => {
-    if (percentage >= 80) return 'text-green-600';
-    if (percentage >= 50) return 'text-yellow-600';
-    return 'text-red-600';
+    if (percentage >= 85) return '#16a34a';
+    if (percentage >= 70) return '#2563eb';
+    if (percentage >= 50) return '#ca8a04';
+    return '#dc2626';
   };
 
-  const totalPercentage = Math.round((score.total / 100) * 100);
+  const interpretation = getScoreInterpretation(score.total);
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
@@ -52,13 +68,50 @@ export default function ScoreCard({ score }: ScoreCardProps) {
       {/* 総合スコア */}
       <div className="text-center mb-8">
         <div className="inline-flex items-baseline gap-1">
-          <span className={`text-6xl font-bold ${getScoreColor(totalPercentage)}`}>
+          <span className="text-6xl font-bold" style={{ color: interpretation.color }}>
             {score.total}
           </span>
           <span className="text-2xl text-gray-400">/ 100</span>
         </div>
+
+        {/* 解釈テキスト */}
+        <p className="text-sm font-medium mt-2" style={{ color: interpretation.color }}>
+          {interpretation.label}
+        </p>
+
         <div className="mt-4 max-w-xs mx-auto">
           <ScoreBar score={score.total} maxScore={100} size="lg" />
+        </div>
+
+        {/* 凡例アコーディオン */}
+        <div className="mt-4">
+          <button
+            onClick={() => setShowGuide(!showGuide)}
+            className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            スコアの見方
+            {showGuide ? (
+              <ChevronUp className="w-3 h-3" />
+            ) : (
+              <ChevronDown className="w-3 h-3" />
+            )}
+          </button>
+          {showGuide && (
+            <div className="mt-2 inline-block text-left bg-gray-50 rounded-lg p-3">
+              {SCORE_GUIDE.map((guide, index) => (
+                <div key={index} className="flex items-center gap-2 text-xs text-gray-500">
+                  <div
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: guide.color }}
+                  />
+                  <span className="w-10">
+                    {guide.min === 0 ? '〜49' : `${guide.min}〜`}
+                  </span>
+                  <span>{guide.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

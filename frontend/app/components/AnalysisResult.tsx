@@ -100,7 +100,7 @@ export default function AnalysisResult({
             <div className="flex-shrink-0 self-start sm:self-center">
               <div className="flex flex-col items-center">
                 <p className="text-xs text-gray-500 mb-2">推薦優先度</p>
-                <RecommendBadge recommendation={result.recommendation} size="lg" />
+                <RecommendBadge recommendation={result.recommendation} size="lg" showDescription={true} />
               </div>
             </div>
           </div>

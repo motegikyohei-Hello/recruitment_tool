@@ -301,32 +301,20 @@ function HomeContent() {
   };
 
   const handleDownloadPdf = async () => {
-    if (!lastSubmittedData.current) {
+    if (!result) {
       setError({ type: 'unknown', message: '分析データが見つかりません。再度分析を実行してください。' });
       return;
     }
 
     try {
-      const formData = new FormData();
-      const { resume, jd } = lastSubmittedData.current;
-
-      // 履歴書データの追加
-      if (resume instanceof File) {
-        formData.append('resume_file', resume);
-      } else {
-        formData.append('resume_text', resume);
-      }
-
-      // 求人票データの追加
-      if (jd instanceof File) {
-        formData.append('jd_file', jd);
-      } else {
-        formData.append('jd_text', jd);
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/analyze/pdf`, {
+      // 画面表示中の分析結果をそのままPDF化（再分析しない）
+      const response = await fetch(`${API_BASE_URL}/api/analyze/pdf-from-result`, {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          result_json: result,
+          resume_text: result.resume_text || resumeText || '',
+        }),
       });
 
       if (!response.ok) {
