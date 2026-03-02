@@ -297,6 +297,7 @@ FULL_ANALYSIS_PROMPT = """
 2. 求人票に記載されたポジションのみを前提とすること（「別ポジション」「ジュニア枠」「育成枠」等の存在しない選択肢への言及は禁止）
 3. 出力は有効なJSONのみ。JSON以外のテキスト（説明文・マークダウン・コードブロック記法）は一切含めないこと
 4. 各フィールドの値が不明の場合は null を使用すること（空文字列 "" は使わない）
+5. JSON内のテキストフィールドに変数名（total_score, must_score 等）をそのまま記載しない。必ず「総合スコア」「MUST要件スコア」等の日本語表記を使うこと
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ■ 分析手順（Step 1 → 5 を順番に実行）
@@ -540,7 +541,7 @@ JSON以外のテキスト、マークダウン記法（```json 等）、説明�
         "want_score": 0,
         "potential_score": 0,
         "total_score": 0,
-        "score_summary": "スコア総評（total_score の数値と主な判定根拠を含む2-3文）"
+        "score_summary": "スコア総評（「総合スコアXX点」の形式で数値を明記し、主な判定根拠を含む2-3文。変数名をそのまま使わないこと）"
     }},
     "questions": {{
         "casual_interview_questions": [
@@ -568,7 +569,7 @@ JSON以外のテキスト、マークダウン記法（```json 等）、説明�
         "estimated_transfer_motivation": "推定転職動機（2-3文）",
         "key_evaluation_points": ["評価ポイント1", "評価ポイント2"],
         "recommendation_priority": "A/B/C/D",
-        "recommendation_reason": "推薦理由（スコアとMUST充足状況に必ず言及すること）"
+        "recommendation_reason": "推薦理由（「総合スコアXX点」の形式でスコア数値を明記し、MUST充足状況に必ず言及すること。変数名をそのまま使わないこと）"
     }}
 }}
 """
