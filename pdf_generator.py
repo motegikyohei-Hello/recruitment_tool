@@ -404,10 +404,19 @@ def generate_pdf(
         ('ROUNDEDCORNERS', [5, 5, 5, 5]),
     ]))
 
+    # ヘッダーセル用スタイル（長いテキストをセル内で折り返す）
+    header_cell_style = ParagraphStyle(
+        'HeaderCell',
+        fontName=JAPANESE_FONT,
+        fontSize=10,
+        leading=13,
+        wordWrap='CJK',
+    )
+
     header_data = [
-        ['候補者名', candidate.get('name', '不明')],
-        ['対象求人', f"{jd.get('company_name', '')} - {jd.get('position', '')}"],
-        ['生成日時', datetime.now().strftime('%Y年%m月%d日 %H:%M')],
+        ['候補者名', Paragraph(candidate.get('name', '不明'), header_cell_style)],
+        ['対象求人', Paragraph(f"{jd.get('company_name', '')} - {jd.get('position', '')}", header_cell_style)],
+        ['生成日時', Paragraph(datetime.now().strftime('%Y年%m月%d日 %H:%M'), header_cell_style)],
     ]
     header_table = Table(header_data, colWidths=[80, 280])
     header_table.setStyle(TableStyle([
@@ -683,10 +692,19 @@ def generate_pdf(
         elements.append(PageBreak())
 
         # ヘッダー（1枚目と同じフォーマット）
+        # ヘッダーセル用スタイル（長いテキストをセル内で折り返す）
+        profile_header_cell_style = ParagraphStyle(
+            'ProfileHeaderCell',
+            fontName=JAPANESE_FONT,
+            fontSize=10,
+            leading=13,
+            wordWrap='CJK',
+        )
+
         profile_header_data = [
-            ['候補者名', candidate.get('name', '不明')],
-            ['対象求人', f"{jd.get('company_name', '')} - {jd.get('position', '')}"],
-            ['生成日時', datetime.now().strftime('%Y年%m月%d日 %H:%M')],
+            ['候補者名', Paragraph(candidate.get('name', '不明'), profile_header_cell_style)],
+            ['対象求人', Paragraph(f"{jd.get('company_name', '')} - {jd.get('position', '')}", profile_header_cell_style)],
+            ['生成日時', Paragraph(datetime.now().strftime('%Y年%m月%d日 %H:%M'), profile_header_cell_style)],
         ]
         profile_header_table = Table(profile_header_data, colWidths=[80, 400])
         profile_header_table.setStyle(TableStyle([
