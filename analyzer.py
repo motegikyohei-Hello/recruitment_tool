@@ -214,7 +214,26 @@ async def analyze_with_claude(
             result = validate_and_fix_scoring(result)
             return result
 
-        except anthropic.APIError as e:
+        except anthropic.AuthenticationError:
+            raise AnalysisError(
+                "APIキーが無効です。ANTHROPIC_API_KEY を確認してください。"
+            )
+
+        except anthropic.RateLimitError:
+            raise AnalysisError(
+                "APIのレート制限に達しました。1分ほど待ってから再試行してください。"
+            )
+
+        except anthropic.APIConnectionError:
+            raise AnalysisError(
+                "Claude API に接続できません。インターネット接続を確認してください。"
+            )
+
+        except anthropic.APIStatusError as e:
+            if e.status_code == 529:
+                raise AnalysisError(
+                    "Claude API が一時的に混雑しています。しばらく待ってから再試行してください。"
+                )
             last_error = e
             print(f"API呼び出しエラー（試行 {attempt + 1}/{max_retries}）: {e}")
             if attempt < max_retries - 1:
@@ -229,7 +248,7 @@ async def analyze_with_claude(
                 print("リトライします...")
                 await asyncio.sleep(1)
 
-    raise AnalysisError(f"分析に失敗しました（{max_retries}回リトライ後）: {last_error}")
+    raise AnalysisError(f"API エラーが発生しました（ステータス: {getattr(last_error, 'status_code', '不明')}）。再試行してください。")
 
 
 def format_analysis_for_display(result: dict) -> str:

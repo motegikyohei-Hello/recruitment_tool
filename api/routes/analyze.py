@@ -19,6 +19,18 @@ from api.services.analysis_service import (
 
 router = APIRouter()
 
+
+def _analysis_error_status_code(error_message: str) -> int:
+    """AnalysisServiceErrorのメッセージからHTTPステータスコードを判定する"""
+    if "APIキー" in error_message:
+        return 401
+    elif "レート制限" in error_message or "混雑" in error_message:
+        return 503
+    elif "接続" in error_message:
+        return 502
+    else:
+        return 500
+
 # ファイルアップロード制限
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 ALLOWED_MIME_TYPES = {
@@ -131,7 +143,11 @@ async def analyze(
             mock=mock
         )
     except AnalysisServiceError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        error_message = str(e)
+        raise HTTPException(
+            status_code=_analysis_error_status_code(error_message),
+            detail=error_message
+        )
 
     # レスポンス形式に変換（パース済みテキストも含める）
     return format_analysis_response(result, jd_text=jd_content, resume_text=resume_content)
@@ -221,7 +237,11 @@ async def analyze_pdf(
             mock=mock
         )
     except AnalysisServiceError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        error_message = str(e)
+        raise HTTPException(
+            status_code=_analysis_error_status_code(error_message),
+            detail=error_message
+        )
 
     # PDF生成
     try:

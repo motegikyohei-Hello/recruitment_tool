@@ -31,6 +31,27 @@ function classifyError(error: unknown, isTimeout: boolean): { type: ErrorType; m
     };
   }
 
+  if (errorMessage.includes('APIキー')) {
+    return {
+      type: 'analysis',
+      message: 'APIキーの設定に問題があります。管理者に確認してください。'
+    };
+  }
+
+  if (errorMessage.includes('レート制限') || errorMessage.includes('混雑')) {
+    return {
+      type: 'timeout',
+      message: 'サーバーが混雑しています。1分ほど待ってから再試行してください。'
+    };
+  }
+
+  if (errorMessage.includes('接続')) {
+    return {
+      type: 'connection',
+      message: 'AI分析サービスに接続できません。しばらく待ってから再試行してください。'
+    };
+  }
+
   if (errorMessage.includes('ファイル') || errorMessage.includes('PDF') || errorMessage.includes('読み込み')) {
     return {
       type: 'file',
