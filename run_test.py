@@ -5,6 +5,7 @@
 4パターンのサンプルデータでツールをテストします。
 """
 
+import asyncio
 import sys
 import os
 
@@ -20,7 +21,7 @@ from analyzer import analyze_with_claude, AnalysisError, format_analysis_for_dis
 from pdf_generator import generate_pdf, get_output_path
 
 
-def run_single_test(pattern: str, verbose: bool = True, mock: bool = False) -> bool:
+async def run_single_test(pattern: str, verbose: bool = True, mock: bool = False) -> bool:
     """
     単一パターンのテストを実行
 
@@ -44,7 +45,7 @@ def run_single_test(pattern: str, verbose: bool = True, mock: bool = False) -> b
     try:
         # 分析実行
         print("分析中...")
-        result = analyze_with_claude(
+        result = await analyze_with_claude(
             resume_text=candidate['data'],
             jd_text=JOB_DESCRIPTION,
             mock=mock,
@@ -81,7 +82,7 @@ def run_single_test(pattern: str, verbose: bool = True, mock: bool = False) -> b
         return False
 
 
-def run_all_tests(verbose: bool = False, mock: bool = False) -> dict:
+async def run_all_tests(verbose: bool = False, mock: bool = False) -> dict:
     """
     全パターンのテストを実行
 
@@ -94,8 +95,8 @@ def run_all_tests(verbose: bool = False, mock: bool = False) -> dict:
     """
     results = {}
 
-    for pattern in ['A', 'B', 'C', 'D', 'E']:
-        success = run_single_test(pattern, verbose, mock)
+    for pattern in ['A', 'B', 'C', 'D']:
+        success = await run_single_test(pattern, verbose, mock)
         results[pattern] = success
         print()
 
@@ -115,16 +116,16 @@ def run_all_tests(verbose: bool = False, mock: bool = False) -> dict:
     return results
 
 
-def main():
-    """メイン処理"""
+async def async_main():
+    """メイン処理（async）"""
     import argparse
 
     parser = argparse.ArgumentParser(description='採用支援ツールのテスト実行')
     parser.add_argument(
         '--pattern', '-p',
-        choices=['A', 'B', 'C', 'D', 'E', 'all'],
+        choices=['A', 'B', 'C', 'D', 'all'],
         default='A',
-        help='テストパターン（A/B/C/D/E/all）'
+        help='テストパターン（A/B/C/D/all）'
     )
     parser.add_argument(
         '--verbose', '-v',
@@ -140,11 +141,15 @@ def main():
     args = parser.parse_args()
 
     if args.pattern == 'all':
-        results = run_all_tests(args.verbose, args.mock)
+        results = await run_all_tests(args.verbose, args.mock)
         return 0 if all(results.values()) else 1
     else:
-        success = run_single_test(args.pattern.upper(), args.verbose, args.mock)
+        success = await run_single_test(args.pattern.upper(), args.verbose, args.mock)
         return 0 if success else 1
+
+
+def main():
+    return asyncio.run(async_main())
 
 
 if __name__ == "__main__":

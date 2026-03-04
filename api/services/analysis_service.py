@@ -114,7 +114,7 @@ def extract_text_from_upload(file: BinaryIO, filename: str) -> str:
         raise AnalysisServiceError(f"サポートされていないファイル形式です: {filename}（PDF、Word、TXTのみ対応）")
 
 
-def run_analysis(
+async def run_analysis(
     resume_text: str,
     jd_text: str,
     model: str = "claude-sonnet-4-20250514",
@@ -136,7 +136,7 @@ def run_analysis(
         AnalysisServiceError: 分析に失敗した場合
     """
     try:
-        result = analyze_with_claude(
+        result = await analyze_with_claude(
             resume_text=resume_text,
             jd_text=jd_text,
             model=model,
