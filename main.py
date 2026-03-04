@@ -7,6 +7,7 @@
 """
 
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
@@ -85,7 +86,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> int:
+async def main() -> int:
     """メイン処理"""
     args = parse_args()
 
@@ -144,7 +145,7 @@ def main() -> int:
         print(f"  使用モデル: {args.model}")
 
     try:
-        analysis_result = analyze_with_claude(
+        analysis_result = await analyze_with_claude(
             resume_text=resume_text,
             jd_text=jd_text,
             model=args.model,
@@ -210,4 +211,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(asyncio.run(main()))

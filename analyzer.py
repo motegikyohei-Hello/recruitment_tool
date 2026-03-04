@@ -1,14 +1,14 @@
 """Claude APIで分析・スコアリングを行うモジュール"""
 
+import asyncio
 import json
 import os
 import re
-import time
 from typing import Any
 
 import anthropic
 
-from prompts import FULL_ANALYSIS_PROMPT
+from prompts import SYSTEM_PROMPT, USER_PROMPT
 
 
 class AnalysisError(Exception):
@@ -62,7 +62,81 @@ def extract_json_from_response(text: str) -> dict:
     raise ValueError("レスポンスからJSONを抽出できませんでした")
 
 
-def analyze_with_claude(
+def validate_and_fix_scoring(result: dict) -> dict:
+    """
+    スコアリング結果のバリデーションと自動修正を行う。
+
+    チェック項目:
+    1. 各スコアの範囲: must_score(0-60), want_score(0-30), potential_score(0-10)
+    2. total_score = must_score + want_score + potential_score
+    3. recommendation_priority と total_score の整合性:
+       - A: 80点以上
+       - B: 50〜79点
+       - C: 20〜49点
+       - D: 19点以下
+
+    修正が発生した場合は WARNING を出力する。
+    正常なレスポンスには影響を与えない。
+    """
+    scoring = result.get("scoring", {})
+    memo = result.get("interviewer_memo", {})
+
+    # --- 1. 各スコアの範囲チェック＆クランプ ---
+    score_limits = {
+        "must_score": 60,
+        "want_score": 30,
+        "potential_score": 10,
+    }
+
+    for key, upper in score_limits.items():
+        original = scoring.get(key, 0)
+        if not isinstance(original, (int, float)):
+            original = 0
+        clamped = max(0, min(upper, original))
+        if clamped != original:
+            print(f"WARNING: {key} を {original} → {clamped} に修正しました（範囲: 0〜{upper}）")
+            scoring[key] = clamped
+
+    # --- 2. total_score を再計算 ---
+    must = scoring.get("must_score", 0)
+    want = scoring.get("want_score", 0)
+    potential = scoring.get("potential_score", 0)
+    calculated_total = must + want + potential
+
+    original_total = scoring.get("total_score", 0)
+    if not isinstance(original_total, (int, float)):
+        original_total = 0
+
+    if calculated_total != original_total:
+        print(f"WARNING: total_score を {original_total} → {calculated_total} に修正しました"
+              f"（{must} + {want} + {potential} = {calculated_total}）")
+        scoring["total_score"] = calculated_total
+
+    total = scoring["total_score"]
+
+    # --- 3. recommendation_priority の整合性チェック ---
+    original_priority = memo.get("recommendation_priority", "C")
+
+    if total <= 19:
+        expected = "D"
+    elif total >= 80:
+        expected = "A"
+    elif total >= 50:
+        expected = "B"
+    else:
+        expected = "C"
+
+    if original_priority != expected:
+        print(f"WARNING: recommendation_priority を '{original_priority}' → '{expected}' に修正しました"
+              f"（total_score: {total}点）")
+        memo["recommendation_priority"] = expected
+
+    result["scoring"] = scoring
+    result["interviewer_memo"] = memo
+    return result
+
+
+async def analyze_with_claude(
     resume_text: str,
     jd_text: str,
     max_retries: int = 3,
@@ -105,9 +179,9 @@ def analyze_with_claude(
             "export ANTHROPIC_API_KEY='your-api-key' を実行してください。"
         )
 
-    client = anthropic.Anthropic(api_key=api_key)
+    client = anthropic.AsyncAnthropic(api_key=api_key)
 
-    prompt = FULL_ANALYSIS_PROMPT.format(
+    user_prompt = USER_PROMPT.format(
         resume_text=resume_text,
         jd_text=jd_text
     )
@@ -115,13 +189,15 @@ def analyze_with_claude(
     last_error = None
     for attempt in range(max_retries):
         try:
-            message = client.messages.create(
+            message = await client.messages.create(
                 model=model,
                 max_tokens=8192,
+                temperature=0,
+                system=SYSTEM_PROMPT,
                 messages=[
                     {
                         "role": "user",
-                        "content": prompt
+                        "content": user_prompt
                     }
                 ]
             )
@@ -135,6 +211,7 @@ def analyze_with_claude(
             if missing_keys:
                 raise ValueError(f"必須フィールドが不足しています: {missing_keys}")
 
+            result = validate_and_fix_scoring(result)
             return result
 
         except anthropic.APIError as e:
@@ -143,14 +220,14 @@ def analyze_with_claude(
             if attempt < max_retries - 1:
                 wait_time = 2 ** attempt  # 指数バックオフ
                 print(f"{wait_time}秒後にリトライします...")
-                time.sleep(wait_time)
+                await asyncio.sleep(wait_time)
 
         except (json.JSONDecodeError, ValueError) as e:
             last_error = e
             print(f"レスポンス解析エラー（試行 {attempt + 1}/{max_retries}）: {e}")
             if attempt < max_retries - 1:
                 print("リトライします...")
-                time.sleep(1)
+                await asyncio.sleep(1)
 
     raise AnalysisError(f"分析に失敗しました（{max_retries}回リトライ後）: {last_error}")
 
@@ -199,27 +276,30 @@ def format_analysis_for_display(result: dict) -> str:
 
 if __name__ == "__main__":
     # テスト用
-    test_resume = """
-    氏名：山田太郎 / 年齢：38歳
-    現職：大手SIer DXコンサルタント / 年収880万
-    職歴：
-      - 製造業クライアントのDX推進PM（ERP導入・業務改革）4年
-      - 業務プロセス設計・BPR推進リード 3年
-    資格：PMP / AWS認定ソリューションアーキテクト
-    希望年収：950万
-    """
+    async def _test():
+        test_resume = """
+        氏名：山田太郎 / 年齢：38歳
+        現職：大手SIer DXコンサルタント / 年収880万
+        職歴：
+          - 製造業クライアントのDX推進PM（ERP導入・業務改革）4年
+          - 業務プロセス設計・BPR推進リード 3年
+        資格：PMP / AWS認定ソリューションアーキテクト
+        希望年収：950万
+        """
 
-    test_jd = """
-    会社：株式会社A社
-    ポジション：シニアDXコンサルタント
-    MUST：IT業界での実務経験3年以上、PM経験
-    WANT：大規模プロジェクト経験、クラウド資格
-    年収：800〜1,100万円
-    """
+        test_jd = """
+        会社：株式会社A社
+        ポジション：シニアDXコンサルタント
+        MUST：IT業界での実務経験3年以上、PM経験
+        WANT：大規模プロジェクト経験、クラウド資格
+        年収：800〜1,100万円
+        """
 
-    try:
-        result = analyze_with_claude(test_resume, test_jd)
-        print(format_analysis_for_display(result))
-        print("\n分析成功！")
-    except AnalysisError as e:
-        print(f"エラー: {e}")
+        try:
+            result = await analyze_with_claude(test_resume, test_jd)
+            print(format_analysis_for_display(result))
+            print("\n分析成功！")
+        except AnalysisError as e:
+            print(f"エラー: {e}")
+
+    asyncio.run(_test())

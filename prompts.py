@@ -272,22 +272,11 @@ STEP5_MEMO_PROMPT = """
 
 
 # ============================================================
-# 全体分析プロンプト v2（1回のAPI呼び出しで全て実行）
+# システムプロンプト + ユーザープロンプト（v3: system分離版）
 # ============================================================
 
-FULL_ANALYSIS_PROMPT = """
-あなたはプロフェッショナルな採用コンサルタントです。
+SYSTEM_PROMPT = """あなたはプロフェッショナルな採用コンサルタントです。
 求人票と候補者の履歴書・職務経歴書を分析し、採用面談の準備資料を作成してください。
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-■ 入力データ
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-【求人票】
-{jd_text}
-
-【履歴書・職務経歴書】
-{resume_text}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ■ 全体ルール（全Stepで厳守）
@@ -479,22 +468,22 @@ FULL_ANALYSIS_PROMPT = """
 必ず以下の形式の有効なJSONのみを出力してください。
 JSON以外のテキスト、マークダウン記法（```json 等）、説明文は一切含めないでください。
 
-{{
-    "job_description": {{
+{
+    "job_description": {
         "company_name": "会社名",
         "position": "ポジション名",
         "must_requirements": [
-            {{"id": 1, "description": "必須要件の内容"}}
+            {"id": 1, "description": "必須要件の内容"}
         ],
         "want_requirements": [
-            {{"id": 1, "description": "歓迎要件の内容"}}
+            {"id": 1, "description": "歓迎要件の内容"}
         ],
         "ng_requirements": [],
         "salary_range": "年収レンジ",
         "work_location": "勤務地",
         "position_features": ["特徴1", "特徴2"]
-    }},
-    "candidate": {{
+    },
+    "candidate": {
         "name": "氏名",
         "age": null,
         "current_company": "現職会社名",
@@ -502,74 +491,94 @@ JSON以外のテキスト、マークダウン記法（```json 等）、説明�
         "current_salary": null,
         "desired_salary": null,
         "career_summary": [
-            {{
+            {
                 "period": "期間",
                 "company": "会社名",
                 "position": "ポジション",
                 "description": "業務内容"
-            }}
+            }
         ],
         "skills": ["スキル1"],
         "certifications": ["資格1"],
         "management_experience": null,
         "concerns": [
-            {{
+            {
                 "type": "懸念タイプ（short_tenure/career_gap/salary_gap/experience_lack/negative_motivation/age_concern/other）",
                 "description": "懸念の説明と根拠"
-            }}
+            }
         ],
         "transfer_reason": "転職理由"
-    }},
-    "scoring": {{
+    },
+    "scoring": {
         "must_evaluation": [
-            {{
+            {
                 "requirement_id": 1,
                 "requirement": "要件内容",
                 "status": "clear/not_met/needs_confirmation",
                 "reason": "判定理由（候補者の経歴のどの部分から判断したかを具体的に記載）"
-            }}
+            }
         ],
         "want_evaluation": [
-            {{
+            {
                 "requirement_id": 1,
                 "requirement": "要件内容",
                 "status": "clear/not_met/needs_confirmation",
                 "reason": "判定理由（候補者の経歴のどの部分から判断したかを具体的に記載）"
-            }}
+            }
         ],
         "must_score": 0,
         "want_score": 0,
         "potential_score": 0,
         "total_score": 0,
         "score_summary": "スコア総評（「総合スコアXX点」の形式で数値を明記し、主な判定根拠を含む2-3文。変数名をそのまま使わないこと）"
-    }},
-    "questions": {{
+    },
+    "questions": {
         "casual_interview_questions": [
-            {{
+            {
                 "question": "質問文",
                 "intent": "質問の意図"
-            }}
+            }
         ],
         "formal_interview_questions": [
-            {{
+            {
                 "question": "質問文",
                 "category": "skill_confirmation/concern_check/culture_fit",
                 "check_point": "確認ポイント"
-            }}
+            }
         ]
-    }},
-    "interviewer_memo": {{
+    },
+    "interviewer_memo": {
         "priority_concerns": [
-            {{
+            {
                 "priority": 1,
                 "concern": "懸念点",
                 "verification_method": "確認方法"
-            }}
+            }
         ],
         "estimated_transfer_motivation": "推定転職動機（2-3文）",
         "key_evaluation_points": ["評価ポイント1", "評価ポイント2"],
         "recommendation_priority": "A/B/C/D",
         "recommendation_reason": "推薦理由（「総合スコアXX点」の形式でスコア数値を明記し、MUST充足状況に必ず言及すること。変数名をそのまま使わないこと）"
-    }}
-}}
-"""
+    }
+}"""
+
+
+USER_PROMPT = """以下の入力データを分析し、指定されたJSON形式で結果を出力してください。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+■ 入力データ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+【求人票】
+{jd_text}
+
+【履歴書・職務経歴書】
+{resume_text}"""
+
+
+# ============================================================
+# 後方互換: FULL_ANALYSIS_PROMPT（deprecated）
+# 新規コードでは SYSTEM_PROMPT + USER_PROMPT を使用してください。
+# ============================================================
+
+FULL_ANALYSIS_PROMPT = SYSTEM_PROMPT + "\n\n" + USER_PROMPT

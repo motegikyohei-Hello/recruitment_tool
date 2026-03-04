@@ -43,7 +43,7 @@ class AnalysisResult:
         return '-'
 
 
-def process_candidate(
+async def process_candidate(
     resume_text: str,
     jd_text: str,
     use_mock: bool = False,
@@ -80,7 +80,7 @@ def process_candidate(
 
     try:
         # Claude APIで分析
-        analysis_data = analyze_with_claude(
+        analysis_data = await analyze_with_claude(
             resume_text=resume_text.strip(),
             jd_text=jd_text.strip(),
             model=model,
@@ -124,7 +124,7 @@ def process_candidate(
         )
 
 
-def process_candidate_files(
+async def process_candidate_files(
     resume_path: Optional[str] = None,
     resume_text: Optional[str] = None,
     jd_path: Optional[str] = None,
@@ -195,7 +195,7 @@ def process_candidate_files(
         )
 
     # 共通処理を呼び出し
-    return process_candidate(
+    return await process_candidate(
         resume_text=final_resume_text,
         jd_text=final_jd_text,
         use_mock=use_mock,
@@ -206,36 +206,41 @@ def process_candidate_files(
 
 
 if __name__ == "__main__":
+    import asyncio
+
     # テスト実行
-    test_resume = """
-    氏名：山田太郎 / 年齢：38歳
-    現職：大手SIer DXコンサルタント / 年収880万
-    職歴：
-      - 製造業クライアントのDX推進PM（ERP導入・業務改革）4年
-      - 業務プロセス設計・BPR推進リード 3年
-    資格：PMP / AWS認定ソリューションアーキテクト
-    希望年収：950万
-    """
+    async def _test():
+        test_resume = """
+        氏名：山田太郎 / 年齢：38歳
+        現職：大手SIer DXコンサルタント / 年収880万
+        職歴：
+          - 製造業クライアントのDX推進PM（ERP導入・業務改革）4年
+          - 業務プロセス設計・BPR推進リード 3年
+        資格：PMP / AWS認定ソリューションアーキテクト
+        希望年収：950万
+        """
 
-    test_jd = """
-    会社：株式会社A社
-    ポジション：シニアDXコンサルタント
-    MUST：IT業界での実務経験3年以上、PM経験
-    WANT：大規模プロジェクト経験、クラウド資格
-    年収：800〜1,100万円
-    """
+        test_jd = """
+        会社：株式会社A社
+        ポジション：シニアDXコンサルタント
+        MUST：IT業界での実務経験3年以上、PM経験
+        WANT：大規模プロジェクト経験、クラウド資格
+        年収：800〜1,100万円
+        """
 
-    result = process_candidate(
-        resume_text=test_resume,
-        jd_text=test_jd,
-        use_mock=True,
-        generate_pdf_output=False
-    )
+        result = await process_candidate(
+            resume_text=test_resume,
+            jd_text=test_jd,
+            use_mock=True,
+            generate_pdf_output=False
+        )
 
-    if result.success:
-        print(f"分析成功!")
-        print(f"候補者: {result.candidate_name}")
-        print(f"スコア: {result.total_score}点")
-        print(f"推薦優先度: {result.recommendation_priority}")
-    else:
-        print(f"エラー: {result.error_message}")
+        if result.success:
+            print(f"分析成功!")
+            print(f"候補者: {result.candidate_name}")
+            print(f"スコア: {result.total_score}点")
+            print(f"推薦優先度: {result.recommendation_priority}")
+        else:
+            print(f"エラー: {result.error_message}")
+
+    asyncio.run(_test())

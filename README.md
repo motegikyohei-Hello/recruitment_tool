@@ -32,10 +32,15 @@
 
 ## クイックスタート
 
-### 1. バックエンド起動
+### 1. 環境変数の設定
 ```bash
 cd recruitment_tool
+cp .env.example .env
+# .env ファイルを編集して ANTHROPIC_API_KEY を設定
+```
 
+### 2. バックエンド起動
+```bash
 # 依存パッケージをインストール（初回のみ）
 pip install -r requirements.txt
 
@@ -43,7 +48,7 @@ pip install -r requirements.txt
 python3 -m uvicorn api.app:app --reload --port 8000
 ```
 
-### 2. フロントエンド起動（別ターミナル）
+### 3. フロントエンド起動（別ターミナル）
 ```bash
 cd recruitment_tool/frontend
 
@@ -54,20 +59,23 @@ npm install
 npm run dev
 ```
 
-### 3. ブラウザで開く
+### 4. ブラウザで開く
 
 `http://localhost:3000` にアクセスしてください。
 
-### モックモード（API不要）
+### モックモード（CLIのみ・API不要）
 
-画面の「モックモード」にチェックを入れると、Claude APIを使用せずにサンプルデータで動作確認できます。
-初めて使う方や、APIキーがない場合はこちらでお試しください。
+CLIからモックモードでテスト実行できます。APIキーなしでサンプルデータによる動作確認が可能です。
 
-### 実API利用時
 ```bash
-export ANTHROPIC_API_KEY='your-api-key'
-python3 -m uvicorn api.app:app --reload --port 8000
+# 全パターンをモック実行
+python3 run_test.py --mock
+
+# 単一パターンをモック実行
+python3 run_test.py --pattern A --mock
 ```
+
+※ フロントエンド（Web UI）にはモックモード切り替えはありません。Web UI の利用には API キーが必要です。
 
 ---
 
@@ -114,7 +122,7 @@ python3 -m uvicorn api.app:app --reload --port 8000
 |--------|------|
 | 1枚目 | 分析レポート: スコア・プログレスバー・レーダーチャート・MUST/WANT要件評価 |
 | 2枚目 | 質問・メモ: カジュアル面談用質問・正式面接用質問・面接官メモ |
-| 3枚目〜 | 参考. 候補者プロフィール原文 |
+| 3枚目〜 | 参考資料: 候補者プロフィール原文 |
 
 ---
 
@@ -143,8 +151,8 @@ recruitment_tool/
 ├── test_data.py                # テスト用候補者データ（A〜D 4パターン）
 ├── run_test.py                 # CLIテスト実行スクリプト
 ├── main.py                     # CLIエントリーポイント
-├── web_app.py                  # レガシーWebアプリ（参考用）
 ├── requirements.txt            # Python依存パッケージ
+├── .env.example                # 環境変数テンプレート
 ├── frontend/
 │   ├── app/
 │   │   ├── layout.tsx          # ルートレイアウト（ナビゲーション）
@@ -164,8 +172,6 @@ recruitment_tool/
 │   │       └── LoadingState.tsx   # ローディング表示
 │   ├── package.json
 │   └── ...
-├── templates/                  # レガシーHTMLテンプレート（参考用）
-├── static/                     # レガシー静的ファイル（参考用）
 └── outputs/                    # 生成PDF出力先
 ```
 
@@ -173,7 +179,7 @@ recruitment_tool/
 
 ## テスト用サンプルデータ
 
-モックモードで使用される4パターンの候補者データ：
+CLIモックモードで使用される4パターンの候補者データ：
 
 | パターン | 候補者名 | スコア | 推薦 | スコア解釈 |
 |---------|----------|--------|------|-----------|
@@ -184,84 +190,23 @@ recruitment_tool/
 
 ---
 
-## APIエンドポイント一覧
-
-バックエンド起動後、`http://localhost:8000/docs` でSwagger UIから全APIを確認できます。
+## APIエンドポイント
 
 | メソッド | パス | 説明 |
 |---------|------|------|
-| POST | /api/analyze | 分析を実行 |
-| POST | /api/analyze/pdf | 分析＋PDFダウンロード |
-| POST | /api/analyze/pdf-from-result | 既存の分析結果からPDF再生成 |
+| GET | /api/health | ヘルスチェック |
+| POST | /api/analyze | 分析実行（JSON返却） |
+| POST | /api/analyze/pdf | 分析実行（PDF返却） |
+| POST | /api/analyze/pdf-from-result | 既存の分析結果からPDF生成 |
 | GET | /api/jobs | 保存済み求人票一覧 |
 | POST | /api/jobs | 求人票を保存 |
-| DELETE | /api/jobs/{id} | 求人票を削除 |
+| GET | /api/jobs/{id} | 求人票詳細 |
+| DELETE | /api/jobs/{id} | 求人票削除 |
 | GET | /api/history | 分析履歴一覧 |
 | POST | /api/history | 分析結果を履歴に保存 |
-| GET | /api/history/{id} | 履歴詳細を取得 |
+| GET | /api/history/{id} | 履歴詳細 |
+| DELETE | /api/history/{id} | 履歴削除 |
 | GET | /api/history/{id}/pdf | 履歴からPDF再生成 |
-| DELETE | /api/history/{id} | 履歴を削除 |
-| GET | /api/health | ヘルスチェック |
+| GET | /api/history/search | 候補者名で履歴検索 |
 
----
-
-## 必要環境
-
-- Python 3.9以上
-- Node.js 18以上
-- Claude API キー（本番実行時のみ）
-
----
-
-## 注意事項
-
-### APIキーの取り扱い
-- `ANTHROPIC_API_KEY` は環境変数で設定してください
-- APIキーをGitにコミットしないでください（`.gitignore` で除外済み）
-
-### 個人情報の取り扱い
-- 本ツールは履歴書・職務経歴書などの個人情報を処理します
-- 生成されたPDFには候補者の個人情報が含まれます
-- 適切なアクセス制御とデータ管理を行ってください
-
----
-
-## CLI版（レガシー）
-
-CLI版も引き続き利用できます：
-```bash
-# モックモードで全パターンテスト
-python3 run_test.py --pattern all --mock
-
-# 本番実行
-export ANTHROPIC_API_KEY='your-api-key'
-python3 main.py --resume 職務経歴書.pdf --jd 求人票.pdf
-```
-
----
-
-## 開発ワークフロー
-```bash
-# 新機能開発
-git checkout main
-git pull origin main
-git checkout -b feature/your-feature-name
-
-# 作業後
-git add .
-git commit -m "feat: add your feature"
-git push origin feature/your-feature-name
-# → GitHub でプルリクエストを作成
-```
-
-### コミットメッセージ規約
-- `feat:` 新機能
-- `fix:` バグ修正
-- `chore:` 設定・ドキュメント
-- `refactor:` リファクタリング
-
----
-
-## ライセンス
-
-Private / Internal Use Only
+APIドキュメント（Swagger UI）: `http://localhost:8000/docs`
