@@ -532,6 +532,13 @@ export default function UploadForm({ onSubmit, isLoading }: UploadFormProps) {
       return;
     }
 
+    // 最後に使った求人票IDを記憶
+    try {
+      localStorage.setItem('lastUsedJobId', jobId);
+    } catch {
+      // プライベートブラウジング等でlocalStorageが使えない場合は無視
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}`);
       if (response.ok) {
@@ -542,6 +549,20 @@ export default function UploadForm({ onSubmit, isLoading }: UploadFormProps) {
       console.error('Failed to fetch job detail:', error);
     }
   }, []);
+
+  // 「保存済み」タブで求人票一覧が読み込まれたとき、最後に使った求人票を自動選択
+  useEffect(() => {
+    if (jdMode === 'saved' && savedJobs.length > 0 && !selectedJobId) {
+      try {
+        const lastUsedId = localStorage.getItem('lastUsedJobId');
+        if (lastUsedId && savedJobs.some(job => job.id === lastUsedId)) {
+          handleSelectJob(lastUsedId);
+        }
+      } catch {
+        // プライベートブラウジング等でlocalStorageが使えない場合は無視
+      }
+    }
+  }, [jdMode, savedJobs, selectedJobId, handleSelectJob]);
 
   // 求人票を削除
   const handleDeleteJob = useCallback(async (jobId: string) => {
