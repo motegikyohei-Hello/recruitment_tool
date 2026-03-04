@@ -11,7 +11,7 @@ from typing import BinaryIO
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from analyzer import analyze_with_claude, AnalysisError
-from pdf_reader import extract_text_from_pdf, read_input
+from pdf_reader import extract_text_from_pdf, extract_text_from_pdf_bytes, read_input
 from pdf_generator import generate_pdf, get_output_path
 from docx_reader import extract_text_from_docx
 
@@ -48,23 +48,13 @@ def extract_text_from_upload(file: BinaryIO, filename: str) -> str:
     """
     filename_lower = filename.lower()
 
-    # PDFの場合は一時ファイルに保存してから読み込む
+    # PDFの場合はバイトストリームから直接読み込む
     if filename_lower.endswith('.pdf'):
         try:
-            with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp:
-                tmp.write(file.read())
-                tmp_path = tmp.name
+            data = file.read()
+            text = extract_text_from_pdf_bytes(data)
+            return text
 
-            try:
-                text = extract_text_from_pdf(tmp_path)
-                return text
-            finally:
-                # 一時ファイルを削除
-                if os.path.exists(tmp_path):
-                    os.unlink(tmp_path)
-
-        except FileNotFoundError as e:
-            raise AnalysisServiceError(f"PDFファイルが見つかりません: {e}")
         except ValueError as e:
             raise AnalysisServiceError(f"PDFの読み込みに失敗しました: {e}")
         except Exception as e:
