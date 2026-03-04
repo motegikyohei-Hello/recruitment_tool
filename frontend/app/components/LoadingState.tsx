@@ -4,27 +4,35 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 const PROGRESS_STEPS = [
-  { icon: '📄', text: '書類を読み取り中...' },
-  { icon: '🔍', text: '要件を照合中...' },
-  { icon: '📊', text: 'スコアを算出中...' },
-  { icon: '✍️', text: 'レポートを生成中...' },
+  { message: "求人票を分析しています...", duration: 0 },
+  { message: "候補者の経歴を解析しています...", duration: 4000 },
+  { message: "MUST/WANT要件を照合しています...", duration: 8000 },
+  { message: "適合度スコアを算出しています...", duration: 13000 },
+  { message: "面談質問を生成しています...", duration: 18000 },
+  { message: "レポートを仕上げています...", duration: 25000 },
+  { message: "もう少しで完了します...", duration: 35000 },
 ];
 
 export default function LoadingState() {
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentStep((prev) => {
-        if (prev < PROGRESS_STEPS.length - 1) {
-          return prev + 1;
-        }
-        return prev;
-      });
-    }, 5000); // 5秒ごとに次のステップへ
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
-    return () => clearInterval(interval);
+    PROGRESS_STEPS.forEach((step, index) => {
+      if (index === 0) return; // 最初のステップは即時表示
+      const timer = setTimeout(() => {
+        setCurrentStep(index);
+      }, step.duration);
+      timers.push(timer);
+    });
+
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+    };
   }, []);
+
+  const progressPercent = ((currentStep + 1) / PROGRESS_STEPS.length) * 100;
 
   return (
     <div className="flex flex-col items-center justify-center py-12 space-y-6">
@@ -33,36 +41,21 @@ export default function LoadingState() {
       </div>
 
       <div className="text-center space-y-2">
-        <p className="text-lg font-medium text-gray-800">
-          AIが分析中です...
+        <p className="text-lg text-gray-600">
+          {PROGRESS_STEPS[currentStep].message}
         </p>
-        <p className="text-sm text-gray-500">
-          （15〜30秒ほどかかります）
+        <p className="text-sm text-gray-400">
+          {currentStep + 1} / {PROGRESS_STEPS.length}
         </p>
       </div>
 
-      <div className="w-full max-w-md space-y-3 px-4">
-        {PROGRESS_STEPS.map((step, index) => (
+      <div className="w-full max-w-md px-4">
+        <div className="w-full bg-gray-200 rounded-full h-1">
           <div
-            key={index}
-            className={`flex items-center gap-3 p-3 rounded-lg transition-all duration-300 ${
-              index < currentStep
-                ? 'bg-green-50 text-green-700'
-                : index === currentStep
-                ? 'bg-blue-50 text-blue-700 animate-pulse-progress'
-                : 'bg-gray-50 text-gray-400'
-            }`}
-          >
-            <span className="text-xl">{step.icon}</span>
-            <span className="font-medium">{step.text}</span>
-            {index < currentStep && (
-              <span className="ml-auto text-green-500">✓</span>
-            )}
-            {index === currentStep && (
-              <Loader2 className="ml-auto w-4 h-4 animate-spin" />
-            )}
-          </div>
-        ))}
+            className="bg-blue-500 h-1 rounded-full transition-all duration-1000"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
       </div>
     </div>
   );
