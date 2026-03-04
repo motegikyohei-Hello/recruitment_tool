@@ -281,5 +281,39 @@ def get_analysis_history_count() -> int:
         conn.close()
 
 
+def get_analysis_history_list_full(limit: int = 1000, offset: int = 0) -> list[dict]:
+    """
+    履歴一覧を取得（result_json 含む。CSVエクスポート等で使用）。
+    result_json は json.loads して dict に戻して返す。
+    created_atの降順（新しい順）。
+    """
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT id, candidate_name, job_title, total_score, recommendation_priority, result_json, created_at
+            FROM analysis_history
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset)
+        )
+        rows = cursor.fetchall()
+        results = []
+        for row in rows:
+            item = dict(row)
+            if item.get("result_json"):
+                try:
+                    item["result_json"] = json.loads(item["result_json"])
+                except (json.JSONDecodeError, TypeError):
+                    item["result_json"] = {}
+            else:
+                item["result_json"] = {}
+            results.append(item)
+        return results
+    finally:
+        conn.close()
+
+
 # モジュール読み込み時にテーブルを初期化
 init_db()

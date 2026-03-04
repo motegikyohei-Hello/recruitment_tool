@@ -1,5 +1,8 @@
 """分析履歴エンドポイント"""
 
+import csv
+import io
+
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query
@@ -65,6 +68,69 @@ def search_history(q: str = Query("")) -> HistoryListResponse:
     return HistoryListResponse(
         history=[HistoryListItem(**item) for item in items],
         total=len(items),
+    )
+
+
+@router.get(
+    "/history/export/csv",
+    summary="分析履歴をCSVでエクスポート",
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def export_history_csv() -> Response:
+    """全履歴をCSV形式でダウンロード"""
+    items = database.get_analysis_history_list_full(limit=1000, offset=0)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # ヘッダー行
+    writer.writerow([
+        "分析日時",
+        "候補者名",
+        "求人ポジション",
+        "総合スコア",
+        "MUST スコア",
+        "WANT スコア",
+        "ポテンシャル",
+        "推薦優先度",
+    ])
+
+    for item in items:
+        # result_json は get_analysis_history_list_full で dict に変換済み
+        result = item.get("result_json", {})
+        try:
+            score = result.get("score", {})
+            must_score = score.get("must", {}).get("score", "")
+            want_score = score.get("want", {}).get("score", "")
+            potential_score = score.get("potential", {}).get("score", "")
+        except AttributeError:
+            must_score = ""
+            want_score = ""
+            potential_score = ""
+
+        writer.writerow([
+            item.get("created_at", ""),
+            item.get("candidate_name", ""),
+            item.get("job_title", ""),
+            item.get("total_score", ""),
+            must_score,
+            want_score,
+            potential_score,
+            item.get("recommendation_priority", ""),
+        ])
+
+    csv_content = output.getvalue()
+    output.close()
+
+    # BOM付きUTF-8（Excel で文字化けしない）
+    bom = "\ufeff"
+
+    return Response(
+        content=bom + csv_content,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote('分析履歴.csv')}"
+        }
     )
 
 

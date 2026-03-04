@@ -132,6 +132,27 @@ export default function HistoryPage() {
     }
   };
 
+  // CSVエクスポート
+  const handleExportCsv = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/history/export/csv`);
+      if (!res.ok) throw new Error('エクスポートに失敗しました');
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '分析履歴.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      setError('CSVエクスポートに失敗しました');
+    }
+  };
+
   // スコアバッジの色
   const getScoreBadgeClass = (score: number) => {
     if (score >= 80) return 'bg-green-100 text-green-800';
@@ -195,6 +216,13 @@ export default function HistoryPage() {
               クリア
             </button>
           )}
+          <button
+            onClick={handleExportCsv}
+            className="px-5 py-2.5 bg-green-500 text-white font-medium rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            CSV
+          </button>
         </div>
         <p className="text-sm text-gray-500 mt-2">{total}件の履歴</p>
       </div>
