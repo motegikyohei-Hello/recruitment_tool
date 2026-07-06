@@ -171,5 +171,50 @@ export interface HistoryDetailResponse {
   recommendation_priority: string;
   result_json: AnalysisResponse;  // 保存済みの分析結果
   resume_text: string | null;
+  interview_comment: string | null;
+  reevaluation_json: ReevaluationResult | null;
+  reevaluated_at: string | null;
   created_at: string;
 }
+
+// ========== カジュアル面談後の再評価 ==========
+
+export interface ConcernUpdateItem {
+  concern: string;
+  status: 'resolved' | 'worsened' | 'unconfirmed';
+  note: string;
+}
+
+export interface ReevaluationResult {
+  updated_total_score: number;
+  updated_recommendation_priority: 'A' | 'B' | 'C' | 'D';
+  level_label: string;  // 即戦力 / 早期戦力化が可能 / 育成前提で検討可 / 見送り推奨
+  level_reason: string;
+  score_change_reason: string;
+  positive_findings: string[];
+  negative_findings: string[];
+  concern_updates: ConcernUpdateItem[];
+  summary: string;
+}
+
+// 懸念点の確認結果の設定
+export const CONCERN_STATUS_CONFIG = {
+  resolved: {
+    label: '解消',
+    icon: '✅',
+    color: 'text-green-700',
+    bgColor: 'bg-green-50 border-green-200',
+  },
+  worsened: {
+    label: '悪化・裏付け',
+    icon: '⚠️',
+    color: 'text-red-700',
+    bgColor: 'bg-red-50 border-red-200',
+  },
+  unconfirmed: {
+    label: '未確認',
+    icon: '△',
+    color: 'text-yellow-700',
+    bgColor: 'bg-yellow-50 border-yellow-200',
+  },
+} as const;

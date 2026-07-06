@@ -3,10 +3,11 @@
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Save, X } from 'lucide-react';
-import { AnalysisResponse, HistoryDetailResponse } from './types';
+import { AnalysisResponse, HistoryDetailResponse, ReevaluationResult } from './types';
 import UploadForm from './components/UploadForm';
 import LoadingState from './components/LoadingState';
 import AnalysisResult from './components/AnalysisResult';
+import InterviewFeedback from './components/InterviewFeedback';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const TIMEOUT_MS = 300000; // 5分タイムアウト（2段階でClaude APIを呼び出すため）
@@ -189,6 +190,14 @@ function HomeContent() {
   // 履歴表示フラグ
   const [isFromHistory, setIsFromHistory] = useState(false);
 
+  // 面談コメント・再評価用: 表示中の分析結果に対応する履歴レコードID
+  const [historyRecordId, setHistoryRecordId] = useState<string | null>(null);
+  const [interviewInit, setInterviewInit] = useState<{
+    comment: string | null;
+    reevaluation: ReevaluationResult | null;
+    reevaluatedAt: string | null;
+  }>({ comment: null, reevaluation: null, reevaluatedAt: null });
+
   // historyId がある場合、マウント時に履歴データを取得して表示
   useEffect(() => {
     if (!historyId) return;
@@ -205,6 +214,12 @@ function HomeContent() {
         setResult(detail.result_json);
         setResumeText(detail.resume_text || '');
         setIsFromHistory(true);
+        setHistoryRecordId(detail.id);
+        setInterviewInit({
+          comment: detail.interview_comment,
+          reevaluation: detail.reevaluation_json,
+          reevaluatedAt: detail.reevaluated_at,
+        });
       } catch (err) {
         console.error(err);
         setError({ type: 'unknown', message: '履歴データの読み込みに失敗しました' });
@@ -220,6 +235,8 @@ function HomeContent() {
     setError(null);
     setJobSaved(false);
     setResumeText('');
+    setHistoryRecordId(null);
+    setInterviewInit({ comment: null, reevaluation: null, reevaluatedAt: null });
     lastSubmittedData.current = { resume: resumeData, jd: jdData };
 
     // 履歴書テキストを取得（原文表示用）
@@ -274,7 +291,7 @@ function HomeContent() {
 
       // 分析結果を履歴に自動保存
       try {
-        await fetch(`${API_BASE_URL}/api/history`, {
+        const saveRes = await fetch(`${API_BASE_URL}/api/history`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -286,7 +303,12 @@ function HomeContent() {
             resume_text: data.resume_text || extractedResumeText || null,
           }),
         });
-        // 保存成功（トースト表示はオプション）
+        // 保存された履歴IDを保持（面談コメント・再評価をこのレコードに紐付ける）
+        if (saveRes.ok) {
+          const saved = await saveRes.json();
+          setHistoryRecordId(saved.id);
+          setInterviewInit({ comment: null, reevaluation: null, reevaluatedAt: null });
+        }
       } catch (saveErr) {
         console.error('履歴保存エラー:', saveErr);
         // 保存失敗しても分析自体は成功しているのでエラー表示しない
@@ -314,6 +336,8 @@ function HomeContent() {
     setJobSaved(false);
     setResumeText('');
     setIsFromHistory(false);
+    setHistoryRecordId(null);
+    setInterviewInit({ comment: null, reevaluation: null, reevaluatedAt: null });
     lastSubmittedData.current = null;
     // URLからhistoryIdパラメータを削除
     if (historyId) {
@@ -496,6 +520,21 @@ function HomeContent() {
             onDownloadPdf={handleDownloadPdf}
             resumeText={result.resume_text || resumeText}
           />
+
+          {/* カジュアル面談後のコメント・再評価（履歴レコードに紐付く） */}
+          {historyRecordId && (
+            <div className="mt-6">
+              <InterviewFeedback
+                key={historyRecordId}
+                historyId={historyRecordId}
+                documentScore={result.score.total}
+                documentPriority={result.recommendation}
+                initialComment={interviewInit.comment}
+                initialReevaluation={interviewInit.reevaluation}
+                initialReevaluatedAt={interviewInit.reevaluatedAt}
+              />
+            </div>
+          )}
 
           {/* 求人票保存ボタン */}
           <div className="mt-6 flex justify-center">

@@ -253,4 +253,41 @@ class HistoryDetailResponse(BaseModel):
     recommendation_priority: str
     result_json: dict
     resume_text: Optional[str] = None
+    interview_comment: Optional[str] = None
+    reevaluation_json: Optional[dict] = None
+    reevaluated_at: Optional[str] = None
     created_at: str
+
+
+# ========== カジュアル面談後の再評価スキーマ ==========
+
+class InterviewCommentRequest(BaseModel):
+    """面談コメント保存・再評価リクエスト"""
+    comment: str
+
+
+class ConcernUpdateItem(BaseModel):
+    """書類時点の懸念点に対する面談での確認結果"""
+    concern: str
+    status: str  # resolved / worsened / unconfirmed
+    note: str = ""
+
+
+class ReevaluationResult(BaseModel):
+    """面談コメントを踏まえた再評価結果"""
+    updated_total_score: int
+    updated_recommendation_priority: str  # A / B / C / D
+    level_label: str  # 即戦力 / 早期戦力化が可能 / 育成前提で検討可 / 見送り推奨
+    level_reason: str = ""
+    score_change_reason: str = ""
+    positive_findings: list[str] = []
+    negative_findings: list[str] = []
+    concern_updates: list[ConcernUpdateItem] = []
+    summary: str = ""
+
+
+class ReevaluateResponse(BaseModel):
+    """再評価実行レスポンス"""
+    id: str
+    reevaluation: ReevaluationResult
+    reevaluated_at: str

@@ -10,7 +10,7 @@ from typing import BinaryIO
 # 親ディレクトリをパスに追加（既存モジュールをインポートするため）
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from analyzer import analyze_with_claude, AnalysisError
+from analyzer import analyze_with_claude, reevaluate_with_claude, AnalysisError
 from pdf_reader import extract_text_from_pdf, extract_text_from_pdf_bytes, read_input
 from pdf_generator import generate_pdf, get_output_path
 from docx_reader import extract_text_from_docx
@@ -107,7 +107,7 @@ def extract_text_from_upload(file: BinaryIO, filename: str) -> str:
 async def run_analysis(
     resume_text: str,
     jd_text: str,
-    model: str = "claude-sonnet-4-20250514",
+    model: str = "claude-sonnet-5",
     mock: bool = False
 ) -> dict:
     """
@@ -135,6 +135,38 @@ async def run_analysis(
         return result
     except AnalysisError as e:
         raise AnalysisServiceError(f"分析に失敗しました: {e}")
+    except Exception as e:
+        raise AnalysisServiceError(f"予期せぬエラーが発生しました: {e}")
+
+
+async def run_reevaluation(
+    result_json: dict,
+    interview_comment: str,
+    model: str = "claude-sonnet-5"
+) -> dict:
+    """
+    面談コメントを踏まえた再評価を実行する
+
+    Args:
+        result_json: 保存済みの分析結果（AnalysisResponse形式のdict）
+        interview_comment: カジュアル面談後の担当者コメント
+        model: 使用するClaudeモデル
+
+    Returns:
+        再評価結果の辞書
+
+    Raises:
+        AnalysisServiceError: 再評価に失敗した場合
+    """
+    try:
+        result = await reevaluate_with_claude(
+            analysis_result=result_json,
+            interview_comment=interview_comment,
+            model=model
+        )
+        return result
+    except AnalysisError as e:
+        raise AnalysisServiceError(f"再評価に失敗しました: {e}")
     except Exception as e:
         raise AnalysisServiceError(f"予期せぬエラーが発生しました: {e}")
 

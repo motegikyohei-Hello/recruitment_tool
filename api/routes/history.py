@@ -14,9 +14,17 @@ from api.schemas import (
     HistoryListItem,
     HistoryListResponse,
     HistoryDetailResponse,
+    InterviewCommentRequest,
+    ReevaluationResult,
+    ReevaluateResponse,
 )
 import database
-from api.services.analysis_service import generate_analysis_pdf, convert_response_to_analyzer_format
+from api.services.analysis_service import (
+    generate_analysis_pdf,
+    convert_response_to_analyzer_format,
+    run_reevaluation,
+    AnalysisServiceError,
+)
 
 router = APIRouter()
 
@@ -179,6 +187,56 @@ def download_history_pdf(history_id: str) -> Response:
         headers={
             "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"
         },
+    )
+
+
+@router.put(
+    "/history/{history_id}/interview-comment",
+    summary="カジュアル面談後のコメントを保存",
+)
+def save_interview_comment(history_id: str, req: InterviewCommentRequest) -> dict:
+    saved = database.save_interview_comment(history_id, req.comment)
+    if not saved:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+    return {"message": "面談コメントを保存しました", "id": history_id}
+
+
+@router.post(
+    "/history/{history_id}/reevaluate",
+    response_model=ReevaluateResponse,
+    summary="面談コメントを踏まえて再評価を実行",
+)
+async def reevaluate_history(history_id: str, req: InterviewCommentRequest) -> ReevaluateResponse:
+    """
+    書類ベースの分析結果（result_json）と面談コメントをClaudeに渡して再評価し、
+    結果を履歴に保存する。書類時点の評価は上書きせず、再評価として別に保持する。
+    """
+    if not req.comment.strip():
+        raise HTTPException(status_code=400, detail="面談コメントを入力してください")
+
+    detail = database.get_analysis_history_by_id(history_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+
+    # コメントも合わせて保存する（再評価の根拠として残す）
+    database.save_interview_comment(history_id, req.comment)
+
+    try:
+        reevaluation = await run_reevaluation(
+            result_json=detail["result_json"],
+            interview_comment=req.comment,
+        )
+    except AnalysisServiceError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    reevaluated_at = database.save_reevaluation(history_id, reevaluation)
+    if not reevaluated_at:
+        raise HTTPException(status_code=404, detail="履歴が見つかりません")
+
+    return ReevaluateResponse(
+        id=history_id,
+        reevaluation=ReevaluationResult(**reevaluation),
+        reevaluated_at=reevaluated_at,
     )
 
 

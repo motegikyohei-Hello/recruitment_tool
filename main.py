@@ -69,8 +69,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         '--model',
         type=str,
-        default='claude-sonnet-4-20250514',
-        help='使用するClaudeモデル（デフォルト: claude-sonnet-4-20250514）'
+        default='claude-sonnet-5',
+        help='使用するClaudeモデル（デフォルト: claude-sonnet-5）'
     )
     parser.add_argument(
         '--verbose', '-v',

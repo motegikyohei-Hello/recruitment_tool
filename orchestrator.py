@@ -49,7 +49,7 @@ async def process_candidate(
     use_mock: bool = False,
     generate_pdf_output: bool = True,
     output_dir: Optional[str] = None,
-    model: str = "claude-sonnet-4-20250514"
+    model: str = "claude-sonnet-5"
 ) -> AnalysisResult:
     """
     候補者分析を実行する（テキスト入力版）
@@ -132,7 +132,7 @@ async def process_candidate_files(
     use_mock: bool = False,
     generate_pdf_output: bool = True,
     output_dir: Optional[str] = None,
-    model: str = "claude-sonnet-4-20250514"
+    model: str = "claude-sonnet-5"
 ) -> AnalysisResult:
     """
     候補者分析を実行する（ファイル/テキスト混合対応版）

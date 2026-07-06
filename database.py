@@ -52,6 +52,16 @@ def init_db() -> None:
                 FOREIGN KEY (job_id) REFERENCES saved_jobs(id) ON DELETE SET NULL
             )
         """)
+        # 既存DBへのカラム追加（カジュアル面談コメント・面談後再評価）
+        cursor = conn.execute("PRAGMA table_info(analysis_history)")
+        existing_columns = {row["name"] for row in cursor.fetchall()}
+        for column, column_type in [
+            ("interview_comment", "TEXT"),
+            ("reevaluation_json", "TEXT"),
+            ("reevaluated_at", "TIMESTAMP"),
+        ]:
+            if column not in existing_columns:
+                conn.execute(f"ALTER TABLE analysis_history ADD COLUMN {column} {column_type}")
         conn.commit()
     finally:
         conn.close()
@@ -216,7 +226,8 @@ def get_analysis_history_by_id(history_id: str) -> Optional[dict]:
     try:
         cursor = conn.execute(
             """
-            SELECT id, candidate_name, job_title, total_score, recommendation_priority, result_json, resume_text, created_at
+            SELECT id, candidate_name, job_title, total_score, recommendation_priority, result_json, resume_text,
+                   interview_comment, reevaluation_json, reevaluated_at, created_at
             FROM analysis_history
             WHERE id = ?
             """,
@@ -228,7 +239,47 @@ def get_analysis_history_by_id(history_id: str) -> Optional[dict]:
 
         result = dict(row)
         result["result_json"] = json.loads(result["result_json"])
+        if result.get("reevaluation_json"):
+            try:
+                result["reevaluation_json"] = json.loads(result["reevaluation_json"])
+            except (json.JSONDecodeError, TypeError):
+                result["reevaluation_json"] = None
         return result
+    finally:
+        conn.close()
+
+
+def save_interview_comment(history_id: str, comment: str) -> bool:
+    """カジュアル面談後のコメントを保存する。成功 True / 履歴なし False。"""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "UPDATE analysis_history SET interview_comment = ? WHERE id = ?",
+            (comment, history_id)
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
+def save_reevaluation(history_id: str, reevaluation_json: dict) -> Optional[str]:
+    """
+    面談後の再評価結果を保存する。
+
+    Returns:
+        保存時刻のISO文字列（履歴が見つからない場合は None）
+    """
+    conn = get_connection()
+    try:
+        now = datetime.now().isoformat()
+        reevaluation_str = json.dumps(reevaluation_json, ensure_ascii=False)
+        cursor = conn.execute(
+            "UPDATE analysis_history SET reevaluation_json = ?, reevaluated_at = ? WHERE id = ?",
+            (reevaluation_str, now, history_id)
+        )
+        conn.commit()
+        return now if cursor.rowcount > 0 else None
     finally:
         conn.close()
 
